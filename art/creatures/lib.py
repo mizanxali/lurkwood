@@ -166,6 +166,9 @@ def _toon(name, softs, rim, gloss):
 
 def glow(name, cols=('#c8351a', '#ff7a2f', '#ffb545', '#ffe9a0'), cuts=(.38, .62, .86)):
     """Fire and light: hot in the middle and at the root, cooler at the tips."""
+    key = ('glow', cols, cuts)
+    if key in TOONS:
+        return TOONS[key]
     n = Nodes(name)
     N = n.new('ShaderNodeNewGeometry').outputs['Normal']
     _, heat = n.attr('Col')
@@ -173,7 +176,8 @@ def glow(name, cols=('#c8351a', '#ff7a2f', '#ffb545', '#ffe9a0'), cuts=(.38, .62
     out = lin(cols[0])
     for c, k in zip(cols[1:], cuts):
         out = n.mix(out, lin(c), n.step(s, k, .02))
-    return n.done(out)
+    TOONS[key] = n.done(out)
+    return TOONS[key]
 
 
 def ink_material():
@@ -212,7 +216,6 @@ class Item:
     def __init__(self, ob, V, W, deform=None):
         self.ob, self.V, self.W, self.deform = ob, V, W, deform
         self.images = None
-        self.show = None
 
 
 class Creature:
@@ -528,8 +531,9 @@ class Creature:
             if it.images:
                 want = st.get(it.kind, 'open')
                 it.tex.image = it.images.get(want) or next(iter(it.images.values()))
-            if it.show:
-                it.ob.hide_render = it.ob.hide_viewport = not it.show(clip, i)
+            # a loose bit that has shrunk away would leave a dot of outline behind
+            k = int(it.W[0].argmax())
+            it.ob.hide_render = it.ob.hide_viewport = bool(abs(np.linalg.det(M[k, :3, :3])) < .04)
 
     def camera(self, cx, cy, half, res):
         """Look at screen point (cx, cy), in units, `half` units each way."""

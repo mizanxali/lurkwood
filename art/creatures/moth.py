@@ -36,8 +36,8 @@ class Head:
         p, s = self.p, self.s
         v.add(Ball(p(.02, 0, 1.0), vec((.47, .52, .45)) * s), 'head', .12, FUR)
         v.add(Ball(p(.36, 0, .84), vec((.20, .24, .16)) * s), 'head', .16, FUR)
-        for q, d, L in (((.02, -.42, .86), (-.35, -1, -.40), .30), ((-.02, -.44, 1.02), (-.45, -1, .02), .28), ((.06, -.38, .72), (-.2, -.9, -.8), .26)):
-            tongue(v, p(*q), d, L * s, .12 * s, 'head', k=.09, col=FUR, both=True)
+        for q, d, L in (((.02, -.42, .86), (-.35, -1, -.40), .38), ((-.02, -.44, 1.02), (-.45, -1, .02), .36), ((.06, -.38, .72), (-.2, -.9, -.8), .34)):
+            tongue(v, p(*q), d, L * s, .105 * s, 'head', k=.06, col=FUR, both=True)
         for q, d, L in (((-.04, 0, 1.40), (.25, 0, 1), .26), ((-.10, -.12, 1.38), (-.25, -.35, 1), .24), ((-.10, .12, 1.38), (-.25, .35, 1), .24), ((-.24, 0, 1.30), (-.8, 0, .8), .26)):
             tongue(v, p(*q), d, L * s, .09 * s, 'head', (-.2, 0, 0), k=.09, col=FUR)
 
@@ -55,7 +55,7 @@ class Head:
               'iris_r': .80, **kw}
         for near, y in ((True, 1), (False, -1)):
             im = {st: paint.eye(near, st, **kw) for st in ('open', 'half', 'shut', 'hurt', 'fierce')}
-            cr.decal('eye.' + 'RL'[not near], v, 'head', p(.44, -.245 * y, 1.02), (.92, -.38 * y, .08), .215 * s, im)
+            cr.decal('eye.' + 'RL'[not near], v, 'head', p(.46, -.218 * y, 1.03), (.96, -.27 * y, .08), .198 * s, im)
         im = {'smirk': paint.mouth('smirk', fangs=1, thick=.08), 'open': paint.mouth('open', fangs=1), 'hurt': paint.mouth('hurt')}
         cr.decal('mouth', v, 'head', p(.56, 0, .795), (1, -.12, -.08), .125 * s, im, extent=(1.5, 1.))
 
@@ -90,13 +90,13 @@ def antenna(cr, H, name, pts, r=.034, comb=0., spark=.13):
                 d /= L
                 side = np.cross(d, look)
                 side /= np.linalg.norm(side)
-                for q in np.linspace(.15, .85, max(2, int(L / .09))):
+                for q in np.linspace(.18, .86, max(2, int(L / .115))):
                     at = P[j] + d * L * q
                     k = comb * (1 - .55 * (t + q / len(P))) * (1 if t > .05 or q > .4 else .5)
                     for sd in (1, -1):
-                        v.add(Limb(at, at + (side * sd + d * .75) * k, r * .55, r * .16), b, .01, VOLT)
+                        v.add(Limb(at, at + (side * sd + d * .75) * k, r * .60, r * .22), b, .012, VOLT)
         z0, z1 = P[0][2], P[-1][2]
-        cr.skin(name + s, v, h=.012, tint=lambda V, N, C: lin('#f0a51e') + (lin('#fff07a') - lin('#f0a51e')) * np.clip((V[:, 2:3] - z0) / (z1 - z0) * 1.4, 0, 1), line=.8)
+        cr.skin(name + s, v, h=.012, tint=lambda V, N, C: lin('#f0a51e') + (lin('#fff07a') - lin('#f0a51e')) * np.clip((V[:, 2:3] - z0) / (z1 - z0) * 1.4, 0, 1), line=.65 if comb else .8)
         cr.bone('spark' + s, b, P[-1])
         star(cr, 'spark' + s, 'spark' + s, P[-1], spark, look)
 
@@ -114,13 +114,15 @@ def abdomen(v, pts, r, bones):
         v.add(Limb(pts[j], pts[j + 1], r[j], r[j + 1]), bones[j], .10, PLUM)
 
 
-def limbs(v, arms, feet, s=1.):
+def limbs(cr, arms, feet, s=1.):
+    v = Volume()
     for k, (a, b, c) in enumerate(arms):
         v.add(Limb(a, b, .062 * s, .05 * s), f'arm{k}.R' if k else 'arm.R', .05, DARK, both=True)
         v.add(Limb(b, c, .05 * s, .045 * s), f'arm{k}.R' if k else 'arm.R', .03, DARK, both=True)
     for (x, y, top) in feet:
         v.add(Limb((x - .04, -y * .85, top), (x, -y, .12), .085 * s, .07 * s), 'foot.R', .06, DARK, both=True)
         v.add(Ball((x + .06, -y, .075 * s), (.14 * s, .095 * s, .075 * s)), 'foot.R', .04, DARK, both=True)
+    cr.skin('limbs', v, h=.015, tint=lambda V, N, C: C * (1.25 + .5 * np.clip(N[:, 2:3], 0, 1)), line=.9)
 
 
 # ---------------------------------------------------------------- painted wings
@@ -174,7 +176,7 @@ def round_wing(ex, ey, pts, o, spots, scallop=(.02, 9), edge=VOLT, base=(PLUM, F
 
 
 def zizzle():
-    cr = Creature('moth', 1, height=290, turn=44)
+    cr = Creature('moth', 1, height=286, turn=52)
     night()
     cr.bone('root', None, (0, 0, 0))
     cr.bone('body', 'root', (-.05, 0, .3))
@@ -190,7 +192,7 @@ def zizzle():
     abdomen(v, [(-.14, 0, .46), (-.42, -.02, .36), (-.66, -.04, .40)], [.28, .24, .07], ['body', 'tail0'])
     H.build(v)
     fuzz(v, (.0, 0, .80), .24, 11, .36, .125, 'body', CREAM, tilt=-.75)
-    limbs(v, [((.22, -.22, .60), (.40, -.30, .50), (.52, -.24, .56))], [(.06, .17, .30)], 1.05)
+    limbs(cr, [((.22, -.22, .60), (.40, -.30, .50), (.52, -.24, .56))], [(.06, .17, .30)], 1.05)
     fluff = strokes(v, [[(x, -2, z), (x - .03, -2, z - .08), (x - .02, -2, z - .16)] for x, z in ((-.10, .52), (-.20, .46), (0, .44))], .015, way=(0, 1, 0))
     rings = lambda V, N: np.where(V[:, 0] < -.24, .032 - np.abs(((-.24 - V[:, 0]) % .16) - .08), -1)
     cr.skin('body', v, h=.018, tint=coat(.1, 1.6), layers=[(rings, VOLT), (H.mask(), '#d9c8ff'), (H.cheeks(), '#ffd84a', .03), (fluff, PLUM)])
@@ -222,7 +224,7 @@ def flutter(look, amp, beats=2, drop=0.):
             tilt, z = 2.5 * wave(p, -.05, beats), .012 * wave(p, .25, beats)
         else:
             w = winding(clip, i)
-            a = h = -amp * 1.5 * max(w, 0) + 6 * min(w, 0)
+            a = h = -amp * (1.6 * max(w, 0) + 1.9 * max(-w, 0) * (amp < 22))
             tilt, z = -10 * w, 0
         q = {}
         for s, m in (('N', -1), ('F', 1)):
@@ -239,7 +241,7 @@ def flutter(look, amp, beats=2, drop=0.):
 
 
 def joltmoth():
-    cr = Creature('moth', 2, height=338, turn=44)
+    cr = Creature('moth', 2, height=334, turn=51)
     night()
     cr.bone('root', None, (0, 0, 0))
     cr.bone('body', 'root', (-.05, 0, .55))
@@ -258,7 +260,7 @@ def joltmoth():
     H.build(v)
     fuzz(v, (.02, 0, 1.22), .24, 12, .44, .13, 'body', CREAM, tilt=-.60)
     fuzz(v, (.02, 0, 1.06), .24, 11, .38, .12, 'body', CREAM, tilt=-1.0, seed=2, twist=.5)
-    limbs(v, [((.22, -.24, .98), (.44, -.36, .88), (.58, -.28, .98)), ((.18, -.22, .80), (.36, -.32, .68), (.50, -.26, .72))], [(.06, .18, .50)], 1.08)
+    limbs(cr, [((.22, -.24, .98), (.44, -.36, .88), (.58, -.28, .98)), ((.18, -.22, .80), (.36, -.32, .68), (.50, -.26, .72))], [(.06, .18, .50)], 1.08)
     rings = lambda V, N: np.where((V[:, 0] < -.26) & (V[:, 2] < .80), .038 - np.abs(((-.26 - V[:, 0]) % .18) - .09), -1)
     zig = strokes(v, [[H.p(.10, y - .05, 3.), H.p(.18, y + .03, 3.), H.p(.14, y - .03, 3.), H.p(.26, y + .03, 3.)] for y in (0,)], .03, way=(0, 0, -1))
     cr.skin('body', v, h=.018, tint=coat(.2, 2.0), layers=[(rings, VOLT), (H.mask(), '#d9c8ff'), (H.cheeks(), '#ffd84a', .03), (zig, VOLT)])
@@ -310,7 +312,7 @@ def bolt_wing(ex, ey, pts, o, bolts, px=820, ends=(), spots=()):
 
 
 def stormwing():
-    cr = Creature('moth', 3, height=384, turn=42)
+    cr = Creature('moth', 3, height=368, turn=50)
     night()
     cr.bone('root', None, (0, 0, 0))
     cr.bone('body', 'root', (-.05, 0, .7))
@@ -334,7 +336,7 @@ def stormwing():
     fuzz(v, (.04, 0, 1.22), .26, 11, .44, .125, 'body', CREAM, tilt=-1.2, seed=3)
     tongue(v, H.p(-.06, 0, 1.38), (-.6, 0, 1), .44, .10, 'head', (-.5, 0, .1), k=.09, col=PLUM)
     tongue(v, H.p(-.10, -.12, 1.36), (-.8, -.3, .8), .40, .09, 'head', (-.4, 0, .1), k=.08, col=PLUM, both=True)
-    limbs(v, [((.26, -.28, 1.24), (.52, -.44, 1.14), (.68, -.34, 1.30)), ((.20, -.26, 1.00), (.42, -.38, .86), (.58, -.32, .92))], [(.08, .21, .66)], 1.2)
+    limbs(cr, [((.26, -.28, 1.24), (.52, -.44, 1.14), (.68, -.34, 1.30)), ((.20, -.26, 1.00), (.42, -.38, .86), (.58, -.32, .92))], [(.08, .21, .66)], 1.2)
     rings = lambda V, N: np.where((V[:, 0] < -.28) & (V[:, 2] < 1.0), .042 - np.abs(((-.28 - V[:, 0]) % .20) - .10), -1)
     zig = strokes(v, [[H.p(.06, -.06, 3.), H.p(.16, .05, 3.), H.p(.13, -.04, 3.), H.p(.27, .05, 3.)]], .036, way=(0, 0, -1))
     cr.skin('body', v, h=.019, tint=coat(.2, 2.3), layers=[(rings, VOLT), (H.mask(), '#d9c8ff'), (H.cheeks(), '#ffd84a', .03), (zig, VOLT)])
@@ -352,7 +354,7 @@ def stormwing():
     for s, m, o in (('N', -1, vec((-.18, -.18, 1.38))), ('F', 1, vec((-.22, .18, 1.42)))):
         for nm, cv, cen, dep in (('hind', hind, (.66, -.52), -.36), ('fore', fore, (.92, .54), -.24)):
             b = cr.bone(f'{nm}{s}', 'body', o - look * .2)
-            card(cr, nm + s, b, o + look * dep, across * m, UP, cv, cen, bow=.07)
+            card(cr, nm + s, b, o + look * dep, across * m * .92, UP * .96, cv, cen, bow=.07)
     sparks = floaters(cr, 'bit', [(.45, -1.05, .70), (-.55, -1.15, 1.15), (.95, .55, .85), (.05, -1.0, .45)], lambda k, at, b: star(cr, b + 's', b, at, .095, look), rise=.45)
     cr.pose = also(also(lambda *a: stand(*a, sway=.7), flutter(look, 16, beats=1)), sparks)
     cr.head = (tuple(H.p(-.06, 0, 1.20)), 1.06)
