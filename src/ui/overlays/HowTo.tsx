@@ -145,8 +145,8 @@ const Chain = ({ from }: { from: Element }) => {
         <React.Fragment key={k}>
           {k > 0 && <Txt kind="display" size={34} color={C.leaf} style={styles.arrow}>{'›'}</Txt>}
           <Animated.View entering={FadeIn.delay(120 + k * 160)} style={styles.element}>
-            <ElementBadge element={e} size={46} />
-            <Txt kind="bold" size={13} color={C.inkSoft}>{e[0].toUpperCase() + e.slice(1)}</Txt>
+            <ElementBadge element={e} size={42} />
+            <Txt kind="bold" size={13} color={C.inkSoft} fit>{e[0].toUpperCase() + e.slice(1)}</Txt>
           </Animated.View>
         </React.Fragment>
       ))}
@@ -167,7 +167,7 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   center: { alignItems: 'center', gap: 9 },
   // One height for every card, so the buttons stay under the thumb.
-  page: { minHeight: 372, justifyContent: 'space-between', overflow: 'hidden' },
+  page: { minHeight: 396, justifyContent: 'space-between', overflow: 'hidden' },
   card: { gap: 11 },
   picture: { height: 150, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', gap: 10, alignItems: 'center' },
@@ -176,10 +176,11 @@ const styles = StyleSheet.create({
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 8, paddingTop: 14, paddingBottom: 4 },
   dot: { width: 10, height: 10, borderRadius: 5, borderWidth: 2, borderColor: C.ink, backgroundColor: C.parchmentDark },
   here: { backgroundColor: C.amber, transform: [{ scale: 1.25 }] },
-  wheels: { gap: 12 },
-  chain: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  wheels: { gap: 12, alignSelf: 'stretch' },
+  chain: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   arrow: { marginTop: -20 },
-  element: { alignItems: 'center', width: 60 },
+  // Shares the width: four of a fixed size are cut off on a narrow phone.
+  element: { flex: 1, alignItems: 'center' },
   bubble: { position: 'absolute', left: -23, top: -23 },
   mask: { position: 'absolute', right: -24, top: -16 },
   snare: { position: 'absolute', left: -8, top: -8 },
