@@ -102,6 +102,11 @@ class Nodes:
         return self.mat
 
 
+# Shadow and rim tints. Warm coats keep the default; a creature may set its own.
+WARM = {'shade': (.60, .49, .53), 'deep': (.34, .26, .33), 'rim': '#ffcf8a', 'keep': .55}
+THEME = dict(WARM)
+
+
 def toon(name, softs=(), rim=1., gloss=0.):
     """Three painted tones, contact shadow, a warm rim. One mask per layer."""
     n = Nodes(name)
@@ -122,8 +127,8 @@ def toon(name, softs=(), rim=1., gloss=0.):
     grad = n.m('MULTIPLY_ADD', t, .34, .80)
     col = n.v('SCALE', base)
     n.put(col.node.inputs['Scale'], grad)
-    shade = n.v('MULTIPLY_ADD', n.v('MULTIPLY', col, (.60, .49, .53)), .94, lin('#17342a') * .22)
-    deep = n.v('MULTIPLY_ADD', n.v('MULTIPLY', col, (.34, .26, .33)), .94, lin('#17342a') * .22)
+    shade = n.v('MULTIPLY_ADD', n.v('MULTIPLY', col, THEME['shade']), .94, lin('#17342a') * .22)
+    deep = n.v('MULTIPLY_ADD', n.v('MULTIPLY', col, THEME['deep']), .94, lin('#17342a') * .22)
     light = n.v('MULTIPLY_ADD', col, (1.16, 1.12, 1.02), lin('#ffd9a0') * .055)
     out = n.mix(deep, shade, n.step(t, .20, .018))
     out = n.mix(out, col, n.step(t, .43, .016))
@@ -131,12 +136,12 @@ def toon(name, softs=(), rim=1., gloss=0.):
     face = n.v('DOT_PRODUCT', N, EYE)
     edge = n.m('SUBTRACT', 1., face)
     back = n.v('DOT_PRODUCT', N, RIM)
-    r = n.m('MULTIPLY', n.step(edge, .56, .03), n.step(back, .52, .05))
+    r = n.m('MULTIPLY', n.step(edge, .60, .03), n.step(back, .52, .05))
     r = n.m('MULTIPLY', r, n.m('SUBTRACT', 1., n.step(ao, .35, .1)))
-    out = n.mix(out, n.v('MULTIPLY_ADD', base, .55, lin('#ffcf8a') * .55), n.m('MULTIPLY', r, .85 * rim))
+    out = n.mix(out, n.v('MULTIPLY_ADD', base, THEME['keep'], lin(THEME['rim']) * (1.1 - THEME['keep'])), n.m('MULTIPLY', r, .85 * rim))
     if gloss:
         h = (LIGHT + EYE) / np.linalg.norm(LIGHT + EYE)
-        out = n.mix(out, (1, 1, 1), n.m('MULTIPLY', n.step(n.v('DOT_PRODUCT', N, h), .965, .006), gloss))
+        out = n.mix(out, (1, 1, 1), n.m('MULTIPLY', n.step(n.v('DOT_PRODUCT', N, h), .984, .004), gloss))
     n.mat.use_backface_culling = False
     return n.done(out)
 
@@ -194,6 +199,7 @@ class Item:
 
 class Creature:
     def __init__(self, id, form, height, turn=38, line=2.3):
+        THEME.update(WARM)
         self.id, self.form, self.height, self.turn, self.line = id, form, height, turn, line
         self.bones, self.items = {}, []
         self.pose = lambda clip, i, p: {}
@@ -559,14 +565,38 @@ def along(V, pts):
     return out
 
 
-def strokes(vol, lines, w=.018, both=False):
+def onto(vol, P, way=None):
+    """Moves points onto the surface: straight along `way`, or to the nearest spot."""
+    if way is not None:
+        w = vec(way) / np.linalg.norm(way)
+        return vol.march(P, w, far=4.)[0]
+    for _ in range(4):
+        g = vol.grad(P)
+        P = P - (vol.d(P) / ((g * g).sum(-1) + 1e-3))[:, None] * g
+    return P
+
+
+def dots(vol, spots, r, way=(0, 1, 0)):
+    """Round spots. Each is (point, size) or (point, size, direction to look for the surface)."""
+    v = Volume()
+    for at, k, *w in spots:
+        v.add(Ball(onto(vol, np.asarray([at], F), w[0] if w else way)[0], r * k), 'head')
+    return v
+
+
+def spiral(c, r, turns=1.6, n=16, flip=1, start=0.):
+    """A whirl in the side view, around (x, z)."""
+    t = np.linspace(.12, 1, n)
+    a = start + flip * TAU * turns * t
+    return [(c[0] + r * u * np.cos(w), c[1], c[2] + r * u * np.sin(w)) for u, w in zip(t, a)]
+
+
+def strokes(vol, lines, w=.018, both=False, way=None):
     """Brush marks: lines pulled onto the surface of `vol`, pointed at both ends."""
     out = Volume()
     for pts in lines:
         P = curve(*pts, n=6) if len(pts) > 2 else np.linspace(pts[0], pts[1], 7)
-        for _ in range(4):
-            g = vol.grad(P)
-            P = P - (vol.d(P) / ((g * g).sum(-1) + 1e-3))[:, None] * g
+        P = onto(vol, P, way)
         r = w * np.sin(np.linspace(.12, .96, len(P)) * np.pi) + .002
         for a, b, ra, rb in zip(P[:-1], P[1:], r[:-1], r[1:]):
             if np.linalg.norm(b - a) > abs(ra - rb) + 1e-4:
@@ -664,4 +694,110 @@ def flicker(root, amp=.08, tall=1., k=1, axis=(1, 0, 0)):
         V = V + (np.sin(ph) * s)[:, None] * axis + (np.cos(ph * 1. + 1) * s * .5)[:, None] * other
         V[:, 2] += np.sin(ph + V[:, 0] * 5) * s * .5
         return V
+    return f
+
+
+def trot(clip, i, p, amp=1., tails=('tail', 'tailA', 'tailB', 'tailC')):
+    """Four legs. Bones a creature does not have are simply ignored."""
+    q = {'mane': {}}
+    if clip == 'idle':
+        b = wave(p)
+        q['body'] = {'loc': (0, 0, .018 * b), 'scale': (1 - .008 * b, 1 - .008 * b, 1 + .02 * b)}
+        q['head'] = {'rot': (1.5 * wave(p, .1), 2.2 * wave(p, -.12), 1.5 * wave(p, .3)), 'loc': (0, 0, .012 * wave(p, -.1))}
+        tw = 9 * max(0, wave(p, -.35, 1)) ** 6
+        q['ear.R'] = {'rot': (-2 * wave(p, -.2) - tw, 0, 0)}
+        q['ear.L'] = {'rot': (2 * wave(p, -.2), 0, 0)}
+        for j, k in ((j, k) for j in range(len(tails)) for k in range(5)):
+            q[f'{tails[j]}{k}'] = {'rot': (3 * amp * wave(p, -.09 * k - .13 * j), 2.4 * amp * wave(p, .25 - .11 * k - .13 * j), 0)}
+    elif clip == 'attack':
+        L = lunge(i)
+        w = L['wind']
+        q['screen'] = (L['x'], L['y'])
+        q['root'] = {'scale': root_scale(L['stretch'], L['up']), 'rot': (0, L['pitch'], 0)}
+        q['body'] = {'rot': (0, 4 * w, 0), 'loc': (-.05 * max(w, 0), 0, -.12 * max(w, 0))}
+        q['head'] = {'rot': (0, 10 * w if w < 0 else 12 * w, -10 * abs(w)), 'loc': (-.05 * w, 0, -.06 * max(w, 0))}
+        for s in 'RL':
+            q['ear.' + s] = {'rot': (0, -26 * abs(w), 0)}
+            q['front.' + s] = {'loc': (-.22 * min(w, 0) + .04 * w, 0, -.08 * min(w, 0)), 'rot': (0, 30 * min(w, 0), 0)}
+            q['hind.' + s] = {'loc': (.16 * min(w, 0), 0, 0), 'rot': (0, -26 * min(w, 0), 0)}
+        for j, k in ((j, k) for j in range(len(tails)) for k in range(5)):
+            q[f'{tails[j]}{k}'] = {'rot': (0, (9 if k else 0) * w * amp, 0)}
+    else:
+        s = HIT['squash'][i]
+        q['screen'] = (HIT['x'][i], 0)
+        q['root'] = {'scale': (1.04, 1.12 - .06 * i, s)}
+        q['head'] = {'rot': (0, HIT['pitch'][i], 6), 'loc': (-.05, 0, -.04)}
+        for x in 'RL':
+            q['ear.' + x] = {'rot': (0, -30 + 12 * i, 0)}
+        for j, k in ((j, k) for j in range(len(tails)) for k in range(5)):
+            q[f'{tails[j]}{k}'] = {'rot': (0, 7 - 3 * i, 0)}
+    return q
+
+
+def stand(clip, i, p, amp=1., tails=('tail',), sway=1.):
+    """Two legs, or a body that sits on its feet."""
+    q = {}
+    if clip == 'idle':
+        b = wave(p)
+        q['body'] = {'loc': (0, 0, .02 * b), 'scale': (1 + .012 * b, 1 + .012 * b, 1 - .004 * b), 'rot': (1.6 * sway * wave(p, .2), 0, 0)}
+        q['belly'] = {'scale': 1 + .02 * wave(p, -.15)}
+        q['head'] = {'rot': (1.8 * sway * wave(p, .05), 2 * wave(p, -.15), 2 * wave(p, .3)), 'loc': (0, 0, .014 * wave(p, -.12))}
+        q['arm.R'] = {'rot': (3 * wave(p, -.2), 3 * wave(p, -.1), 0)}
+        q['arm.L'] = {'rot': (-3 * wave(p, -.2), 3 * wave(p, -.1), 0)}
+        for j, k in ((j, k) for j in range(len(tails)) for k in range(6)):
+            q[f'{tails[j]}{k}'] = {'rot': (2.4 * amp * wave(p, -.09 * k), 2 * amp * wave(p, .25 - .11 * k), 3 * amp * wave(p, .1 - .1 * k))}
+    elif clip == 'attack':
+        L = lunge(i)
+        w = L['wind']
+        q['screen'] = (L['x'], L['y'])
+        q['root'] = {'scale': root_scale(L['stretch'], L['up']), 'rot': (0, L['pitch'] * .8, 0)}
+        q['body'] = {'rot': (0, -9 * w, 6 * w), 'loc': (-.06 * w, 0, -.06 * max(w, 0))}
+        q['head'] = {'rot': (0, -6 * w, -6 * abs(w)), 'loc': (-.04 * w, 0, -.05 * max(w, 0))}
+        for s, k in (('R', 1), ('L', -1)):
+            q['arm.' + s] = {'rot': (0, 60 * w if w > 0 else 85 * w, -12 * w * k)}
+        q['foot.R'] = {'loc': (-.16 * min(w, 0), 0, 0)}
+        q['foot.L'] = {'loc': (.12 * min(w, 0), 0, 0)}
+        for j, k in ((j, k) for j in range(len(tails)) for k in range(6)):
+            q[f'{tails[j]}{k}'] = {'rot': (0, (7 if k else 0) * w * amp, 0)}
+    else:
+        q['screen'] = (HIT['x'][i], 0)
+        q['root'] = {'scale': (1.04, 1.12 - .06 * i, HIT['squash'][i])}
+        q['body'] = {'rot': (0, -5 + 2 * i, 0)}
+        q['head'] = {'rot': (0, HIT['pitch'][i], 6), 'loc': (-.05, 0, -.05)}
+        for s, k in (('R', 1), ('L', -1)):
+            q['arm.' + s] = {'rot': (30 * k, -40 + 14 * i, 0)}
+        for j, k in ((j, k) for j in range(len(tails)) for k in range(6)):
+            q[f'{tails[j]}{k}'] = {'rot': (0, 6 - 3 * i, 0)}
+    return q
+
+
+def also(base, extra):
+    """Adds a creature's own movement on top of a shared one."""
+    def f(clip, i, p):
+        q = base(clip, i, p)
+        for k, v in extra(clip, i, p).items():
+            q[k] = {**q.get(k, {}), **v}
+        return q
+    return f
+
+
+def winding(clip, i):
+    """1 while drawing back, -1 at full reach, 0 at rest. Hurt counts as drawn back."""
+    return LUNGE['wind'][i] if clip == 'attack' else .8 - .3 * i if clip == 'hurt' else 0.
+
+
+def floaters(cr, name, spots, make, rise=.5, turn=0.):
+    """Small loose bits that rise, fade in and out by size, and loop over the idle."""
+    names = []
+    for k, at in enumerate(spots):
+        b = cr.bone(f'{name}{k}', 'root', at)
+        make(k, vec(at), b)
+        names.append((b, k / len(spots)))
+
+    def f(clip, i, p):
+        q = {}
+        for b, ph in names:
+            t = (p + ph) % 1
+            q[b] = {'loc': (0, 0, rise * (t - .5)), 'scale': max(math.sin(math.pi * t), .001) ** .7, 'rot': (0, 0, turn * t)}
+        return q
     return f

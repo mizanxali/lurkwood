@@ -205,8 +205,8 @@ class Volume:
         return g / (np.linalg.norm(g, axis=-1, keepdims=True) + 1e-9)
 
     def mesh(self, h=.02):
-        lo = np.min([p[0].bounds()[0] for p in self.parts if not p[4]], 0) - .1
-        hi = np.max([p[0].bounds()[1] for p in self.parts if not p[4]], 0) + .1
+        lo = np.min([p[0].bounds()[0] for p in self.parts if not p[4]], 0) - .3
+        hi = np.max([p[0].bounds()[1] for p in self.parts if not p[4]], 0) + .3
         n = np.ceil((hi - lo) / h).astype(int) + 1
         D = np.full(n, 9., F)
         for shape, _, k, _, cut in self.parts:

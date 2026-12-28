@@ -189,6 +189,20 @@ def mouth(kind='smirk', fangs=1, ink=INK, inside='#6e1f22', tongue='#e8697a', w=
         for x in (-w, w):
             c.fill(c.stroke(curve((x - .1, .17), (x, .22), (x + .1, .3)) if x > 0 else
                             curve((x + .1, .17), (x, .22), (x - .1, .3)), .045), ink)
+    elif kind == 'grin':
+        top = curve((-w, .46), (-w * .5, .27), (0, .22), (w * .5, .27), (w, .46))
+        bot = curve((w, .46), (w * .93, .12), (w * .62, -.32), (0, -.52), (-w * .62, -.32), (-w * .93, .12), (-w, .46))
+        f = c.poly(np.vstack([top, bot]))
+        c.fill(f + .06, ink)
+        c.fill(f, mix(inside, rgb(inside) * .55, smooth(-.5, .3, c.Y)))
+        c.fill(np.minimum(f, c.oval(.02, -.50, w * .60, .34)), tongue)
+        c.fill(np.minimum(f, c.oval(.02, -.40, w * .05, .22)), rgb(tongue) * .8, .7)
+        if fangs:
+            for x in np.linspace(-.72, .72, fangs * 2):
+                y = .22 + .2 * x * x
+                tri = np.minimum(c.poly([(x * w - .13, y + .3), (x * w + .13, y + .3), (x * w, y - .24)]), f)
+                c.fill(np.minimum(tri + .04, f), ink)
+                c.fill(tri, tooth)
     elif kind == 'open':
         top = curve((-w, .5), (-w * .45, .36), (0, .46), (w * .45, .36), (w, .5))
         bot = curve((w, .5), (w * .72, -.35), (0, -.82), (-w * .72, -.35), (-w, .5))

@@ -353,39 +353,3 @@ def pyrevulp():
     cr.pose = lambda *a: trot(*a, amp=.45)
     cr.head = (tuple(H.p(.30, .02, 1.46)), 1.05)
     return cr
-
-
-def trot(clip, i, p, amp=1., tails=('tail', 'tailA', 'tailB', 'tailC')):
-    q = {'mane': {}}
-    if clip == 'idle':
-        b = wave(p)
-        q['body'] = {'loc': (0, 0, .018 * b), 'scale': (1 - .008 * b, 1 - .008 * b, 1 + .02 * b)}
-        q['head'] = {'rot': (1.5 * wave(p, .1), 2.2 * wave(p, -.12), 1.5 * wave(p, .3)), 'loc': (0, 0, .012 * wave(p, -.1))}
-        tw = 9 * max(0, wave(p, -.35, 1)) ** 6
-        q['ear.R'] = {'rot': (-2 * wave(p, -.2) - tw, 0, 0)}
-        q['ear.L'] = {'rot': (2 * wave(p, -.2), 0, 0)}
-        for j, k in ((j, k) for j in range(len(tails)) for k in range(5)):
-            q[f'{tails[j]}{k}'] = {'rot': (3 * amp * wave(p, -.09 * k - .13 * j), 2.4 * amp * wave(p, .25 - .11 * k - .13 * j), 0)}
-    elif clip == 'attack':
-        L = lunge(i)
-        w = L['wind']
-        q['screen'] = (L['x'], L['y'])
-        q['root'] = {'scale': root_scale(L['stretch'], L['up']), 'rot': (0, L['pitch'], 0)}
-        q['body'] = {'rot': (0, 4 * w, 0), 'loc': (-.05 * max(w, 0), 0, -.12 * max(w, 0))}
-        q['head'] = {'rot': (0, 10 * w if w < 0 else 12 * w, -10 * abs(w)), 'loc': (-.05 * w, 0, -.06 * max(w, 0))}
-        for s in 'RL':
-            q['ear.' + s] = {'rot': (0, -26 * abs(w), 0)}
-            q['front.' + s] = {'loc': (-.22 * min(w, 0) + .04 * w, 0, -.08 * min(w, 0)), 'rot': (0, 30 * min(w, 0), 0)}
-            q['hind.' + s] = {'loc': (.16 * min(w, 0), 0, 0), 'rot': (0, -26 * min(w, 0), 0)}
-        for j, k in ((j, k) for j in range(len(tails)) for k in range(5)):
-            q[f'{tails[j]}{k}'] = {'rot': (0, (9 if k else 0) * w * amp, 0)}
-    else:
-        s = HIT['squash'][i]
-        q['screen'] = (HIT['x'][i], 0)
-        q['root'] = {'scale': (1.04, 1.12 - .06 * i, s)}
-        q['head'] = {'rot': (0, HIT['pitch'][i], 6), 'loc': (-.05, 0, -.04)}
-        for x in 'RL':
-            q['ear.' + x] = {'rot': (0, -30 + 12 * i, 0)}
-        for j, k in ((j, k) for j in range(len(tails)) for k in range(5)):
-            q[f'{tails[j]}{k}'] = {'rot': (0, 7 - 3 * i, 0)}
-    return q
