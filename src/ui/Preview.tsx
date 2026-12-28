@@ -1,9 +1,12 @@
 import React, { useMemo, useState, useSyncExternalStore } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { LogBox, Pressable, StyleSheet, Text, View } from 'react-native';
 import { GameContext } from '../state/context';
 import { FakeGame, type Scene } from './fake/store';
 import { go } from './nav';
 import Root from './Root';
+
+// They cover the very buttons under test. The console still has them.
+LogBox.ignoreAllLogs();
 
 const game = new FakeGame();
 game.show('rich');

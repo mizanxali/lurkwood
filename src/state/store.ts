@@ -36,6 +36,7 @@ const ANSWER_WAIT = 8_000;
 const CLAIM_EVERY = 5_000;
 const LIVE_WAIT = 12_000;
 const RESEND_AFTER = 20_000;
+const DUEL_PATIENCE = 90_000;
 
 interface Seen {
   alias: string;
@@ -58,6 +59,8 @@ interface Duel {
   setup: BattleSetup | null;
   mine: Map<number, Action>;
   theirs: Map<number, Action>;
+  /** When the other side was last heard from. */
+  heardAt: number;
 }
 
 const wait = (ms: number) => new Promise<void>(r => setTimeout(r, ms));
@@ -288,6 +291,12 @@ export class GameStore implements MeshHandlers {
     if (this.view.alert && !this.view.save?.hosted) this.set({ alert: null });
     if (this.view.mesh === 'on' && now - this.lastLook >= LOOK_EVERY) this.look();
     for (const [who, x] of this.seenBy) if (now - x.at > FORGET_AFTER) this.seenBy.delete(who);
+    const b = this.view.battle;
+    // Only when it is their turn to speak: a player may think as long as they like.
+    if (this.duel?.setup && b?.kind === 'duel' && b.waiting && now - this.duel.heardAt > DUEL_PATIENCE) {
+      this.toast(`${this.duel.foeAlias} wandered off.`);
+      this.closeBattle();
+    }
     this.set({ nearby: this.nearby(now) });
   }
 
@@ -427,6 +436,8 @@ export class GameStore implements MeshHandlers {
         const e = errorOf(a);
         if (e.code !== 'unsealed') throw e;
         last = new GameError('unsealed', 'They would not talk to a stranger. Try once more.');
+        // Across a relay only a message starts a session; a request never does.
+        await this.mesh.send(to, { k: 'hi' }).catch(() => {});
         await wait(1500);
       } catch (e) {
         if (e instanceof GameError) throw e;
@@ -802,6 +813,7 @@ export class GameStore implements MeshHandlers {
       const duel: Duel = {
         id: rng.hex(12), foe: trainer, foeAlias: this.seenBy.get(trainer)?.alias ?? 'someone',
         mySide: 0, myTeam: this.lightTeam(), half: rng.hex(16), setup: null, mine: new Map(), theirs: new Map(),
+        heardAt: this.clock(),
       };
       this.duel = duel;
       this.set({ busy: `Waiting for ${duel.foeAlias}...` });
@@ -838,7 +850,7 @@ export class GameStore implements MeshHandlers {
     this.duel = {
       id: i.id, foe: i.from, foeAlias: i.alias, mySide: 1, myTeam, half,
       setup: { seed: i.half + half, mode: 'duel', teams: [i.team, myTeam], snares: 0 },
-      mine: new Map(), theirs: new Map(),
+      mine: new Map(), theirs: new Map(), heardAt: this.clock(),
     };
     this.mesh.send(i.from, { k: 'duel!', id: i.id, ok: true, team: myTeam, half }).catch(e => this.complain(e));
     this.showBattle('duel', startBattle(this.duel.setup!), 1, i.alias);
@@ -859,6 +871,7 @@ export class GameStore implements MeshHandlers {
     }
     const d = this.duel;
     if (!d || d.id !== m.id || d.foe !== from) return;
+    d.heardAt = this.clock();
     if (m.k === 'duel!' && !d.setup) {
       this.set({ busy: null });
       if (!m.ok || !team(m.team) || typeof m.half !== 'string') {
@@ -887,6 +900,7 @@ export class GameStore implements MeshHandlers {
     if (a.t === 'flee') return this.closeBattle();
     const n = b.state.round + 1;
     d.mine.set(n, a);
+    d.heardAt = this.clock();
     this.patchBattle({ waiting: true });
     await this.mesh.send(d.foe, { k: 'dm', id: d.id, n, a });
     this.stepDuel(d);

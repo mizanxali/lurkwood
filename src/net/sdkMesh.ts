@@ -42,6 +42,9 @@ export class SdkMesh implements Mesh {
   private services = new MeshServices();
   private waiting = new Map<string, (a: Answer) => void>();
   private key = '';
+  /** Peers with a live link. `hop_count` reads 0 across a relay too, so it cannot tell. */
+  private linked = new Set<string>();
+  private lookedAt = 0;
 
   async start(h: MeshHandlers): Promise<string> {
     const asked = await requestMeshPermissionsForConfig(config);
@@ -57,15 +60,21 @@ export class SdkMesh implements Mesh {
 
     on('neighbor_discovered', e => {
       log('neighbour', e.peer_id.slice(0, 12), e.transport, e.rssi ?? '');
-      this.look().catch(() => {});
+      this.linked.add(e.peer_id);
+      // This event can repeat several times a second.
+      if (Date.now() - this.lookedAt > 2000) this.look().catch(() => {});
     });
     on('neighbor_lost', e => {
       log('neighbour lost', e.peer_id.slice(0, 12));
+      this.linked.delete(e.peer_id);
       h.lost(e.peer_id);
     });
     on('peer_rssi', e => h.signal(e.peer_id, e.rssi));
     on('service_discovered', e => {
-      if (e.service_id === SERVICE) h.seen(e.provider_peer_id, e.capabilities, e.hop_count);
+      if (e.service_id === SERVICE) {
+        const far = this.linked.has(e.provider_peer_id) ? 0 : Math.max(1, e.hop_count);
+        h.seen(e.provider_peer_id, e.capabilities, far);
+      }
     });
     on('service_request_received', e => {
       if (e.service_id !== SERVICE) return;
@@ -112,6 +121,7 @@ export class SdkMesh implements Mesh {
   async stop() {
     const p = this.protocol;
     this.protocol = null;
+    this.linked.clear();
     if (!p) return;
     await p.stop();
     await p.destroy();
@@ -120,6 +130,7 @@ export class SdkMesh implements Mesh {
   async wipe() {
     const p = this.protocol ?? new OfflineProtocol(config);
     this.protocol = null;
+    this.linked.clear();
     await p.stop().catch(() => {});
     await p.destroy().catch(() => {});
     await p.wipePersistedState(APP_LABEL, PROFILE);
@@ -130,6 +141,7 @@ export class SdkMesh implements Mesh {
   }
 
   async look() {
+    this.lookedAt = Date.now();
     await this.services.discoverServices(SERVICE);
   }
 

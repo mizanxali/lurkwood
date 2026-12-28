@@ -20,7 +20,8 @@ The descriptor is signed but readable by anyone nearby. `capabilities`:
 `rarityIndex` counts from common = 0. Times are durations, never clock times,
 because two phones' clocks differ.
 
-`hop_count` 0 is a direct neighbour. A phone registers again whenever any of
+`hop_count` can read 0 across a relay too, so "direct" means a live link
+(`neighbor_discovered`), never the count. A phone registers again whenever any of
 this changes.
 
 ## Raids: service requests
@@ -31,7 +32,9 @@ answers a refusal with status `error` and `{code, message}`, using the codes in
 
 **A request that did not arrive sealed (`encrypted: false`) is answered
 `error` with code `unsealed`.** The first request to a stranger starts the
-session, so the thief waits a moment and asks again.
+session with a direct neighbour. Across a relay only a message does, so the
+thief sends `{k: 'hi'}`, which is otherwise ignored, waits a moment and asks
+again.
 
 | Method | Body | Answer |
 |---|---|---|

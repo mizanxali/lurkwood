@@ -82,7 +82,14 @@ export const Battle = ({ battle }: { battle: LiveBattle }) => {
             ))}
           </View>
           <View style={styles.acts}>
-            <Btn label="Swap" icon="swap" hue="wood" disabled={!can('swap')} onPress={() => setSwapping(true)} style={styles.act} />
+            {battle.kind === 'defence' ? (
+              <Board look="dark" radius={16} edge={2.5} flat style={styles.theirs} inner={styles.theirsIn}>
+                <Txt kind="bold" size={15} color={C.parchmentDark} lines={1} style={styles.owner}>{`${battle.foeAlias}'s snares`}</Txt>
+                {Array.from({ length: state.setup.snares }, (_, i) => <Art key={i} name="snare" size={26} dim={i >= state.snares} />)}
+              </Board>
+            ) : state.teams[mySide].length > 1 && (
+              <Btn label="Swap" icon="swap" hue="wood" disabled={!can('swap')} onPress={() => setSwapping(true)} style={styles.act} />
+            )}
             {battle.kind === 'raid' && <SnareBtn battle={battle} enabled={can('snare')} onPress={() => act({ t: 'snare' })} />}
             <Leave battle={battle} enabled={can('flee')} onFlee={() => act({ t: 'flee' })} onLeave={actions.closeBattle} over={over} />
           </View>
@@ -235,18 +242,21 @@ const SnareBtn = ({ battle, enabled, onPress }: { battle: LiveBattle; enabled: b
   const pulse = useAnimatedStyle(() => ({ transform: [{ scale: beat.value }] }));
   const color = odds.part < 0.3 ? C.red : odds.part < 0.5 ? '#e89a1f' : '#58b13c';
   return (
-    <Animated.View style={[styles.snare, pulse]}>
+    <View style={styles.snare}><Animated.View style={pulse}>
       <Btn
-        icon="snare" hue="gold" disabled={!enabled} onPress={onPress} style={styles.fill}
+        icon="snare" hue="gold" disabled={!enabled} onPress={onPress}
         a11y={`Throw a snare. ${battle.state.snares} left. Odds: ${odds.word}`}
         extra={(
           <View style={styles.odds}>
-            <Txt kind="display" size={17} color={C.cream} drop fit>{`${odds.word}  x${battle.state.snares}`}</Txt>
+            <View style={styles.oddsRow}>
+              <Txt kind="display" size={18} color={enabled ? '#4a2208' : C.cream} fit style={styles.grow}>{odds.word}</Txt>
+              <Txt kind="display" size={15} color={enabled ? '#4a2208' : C.cream}>{`x${battle.state.snares}`}</Txt>
+            </View>
             <Bar value={odds.part} color={color} height={9} />
           </View>
         )}
       />
-    </Animated.View>
+    </Animated.View></View>
   );
 };
 
@@ -307,9 +317,8 @@ const Ending = ({ battle, me, foe }: { battle: LiveBattle; me: Fighter; foe: Fig
           ? <Prize handOver={handOver} f={foe} />
           : <Face species={(battle.kind === 'raid' ? foe : me).c.species} level={(battle.kind === 'raid' ? foe : me).c.level} rarity={(battle.kind === 'raid' ? foe : me).c.rarity} size={92} dim={v.tone === 'bad'} />}
       </View>
-      <Txt size={18} center>{failed ?? v.line}</Txt>
+      <Txt size={18} center>{failed ?? (handOver === 'done' ? `${nameOf(foe.c)} is yours. It is still sulking.` : v.line)}</Txt>
       {handOver === 'pending' && <Txt kind="bold" size={16} center color={C.leaf}>Tiptoeing home with it. Stay close!</Txt>}
-      {handOver === 'done' && <Txt kind="bold" size={17} center color={C.leaf}>{`${nameOf(foe.c)} is yours. It is still sulking.`}</Txt>}
       {spoils && (spoils.xp > 0 || spoils.berries > 0) && (
         <View style={styles.spoils}>
           <Spoil icon="star" text={`+${spoils.xp} XP`} />
@@ -381,8 +390,12 @@ const styles = StyleSheet.create({
   power: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   cover: { ...StyleSheet.absoluteFill as object, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, borderRadius: 15, backgroundColor: 'rgba(26,12,6,0.5)' },
   acts: { flexDirection: 'row', gap: 8 },
-  act: { flex: 1 },
-  snare: { flex: 1.45 },
+  // Shares of the row, not flex weights: a long label would claim more than its own.
+  act: { width: '27.5%', flexGrow: 1 },
+  snare: { width: '40%' },
+  theirs: { width: '64%', height: 48 },
+  theirsIn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 10 },
+  oddsRow: { flexDirection: 'row', alignItems: 'baseline', gap: 4 },
   odds: { flex: 1, gap: 1 },
   team: { gap: 10 },
   mate: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 66 },

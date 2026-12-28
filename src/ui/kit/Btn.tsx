@@ -42,6 +42,8 @@ export const Btn = memo(({ label, icon, hue = 'gold', size = 'normal', onPress, 
   const press = usePress();
   const height = size === 'big' ? 62 : size === 'small' ? TOUCH : 54;
   const font = size === 'big' ? 24 : size === 'small' ? 17 : 20;
+  // Cream lettering drowns on the two pale boards.
+  const dark = !disabled && (hue === 'gold' || hue === 'paper');
   const face = useAnimatedStyle(() => ({
     transform: [
       { translateY: press.down.value * 3 },
@@ -63,7 +65,7 @@ export const Btn = memo(({ label, icon, hue = 'gold', size = 'normal', onPress, 
         <Nine name={disabled ? 'wood' : hue} scale={height / 162} />
         {icon && <Art name={icon} size={label ? font * 1.35 : height * 0.56} />}
         {label && (
-          <Txt kind="display" size={font} color={hue === 'paper' && !disabled ? C.ink : C.cream} drop={hue !== 'paper' || disabled} fit style={styles.label}>
+          <Txt kind="display" size={font} color={dark ? '#4a2208' : C.cream} drop={!dark} fit style={styles.label}>
             {label}
           </Txt>
         )}
@@ -95,7 +97,7 @@ export const Tap = memo(({ children, onPress, disabled, a11y, style, selected }:
 
 const styles = StyleSheet.create({
   fill: { flexGrow: 1 },
-  off: { opacity: 0.55 },
+  off: { opacity: 0.68 },
   face: {
     flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7,
     paddingHorizontal: 14, paddingBottom: 6,

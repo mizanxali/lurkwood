@@ -21,13 +21,14 @@ export interface Band {
  * it move with it, or their feet would slide. Far ones stand behind its trees.
  */
 export const BANDS: Record<Range, Band> = {
-  near: { y: 0.8, size: 0.45, pan: 1, spots: [0.27, 0.77, 0.52] },
-  mid: { y: 0.675, size: 0.31, pan: 1, spots: [0.52, 0.12, 0.92, 0.3] },
-  far: { y: 0.555, size: 0.21, pan: 0.4, spots: [0.6, 0.24, 0.85, 0.42] },
+  near: { y: 0.8, size: 0.45, pan: 1, spots: [0.21, 0.79, 0.5] },
+  mid: { y: 0.675, size: 0.31, pan: 1, spots: [0.505, 0.9, 0.09, 0.7] },
+  // Seen between the trunks of the middle layer once the pan has centred them.
+  far: { y: 0.53, size: 0.2, pan: 0.4, spots: [0.42, 0.7, 0.2, 0.9] },
 };
 
 /** The near band is this many screens wide. */
-export const WORLD = 2.2;
+export const WORLD = 2.6;
 
 export interface Standing {
   id: string;
@@ -100,6 +101,24 @@ export const layOut = (
     });
   }
   return out;
+};
+
+/** The closest trainer: the last one drawn. */
+export const nearest = (groups: readonly Group[]): Group | undefined => groups[groups.length - 1];
+
+/**
+ * Which way to look when nobody stands on screen: -1 left, 1 right. 0 when
+ * somebody does, or when there is nobody at all. Runs on the UI thread.
+ */
+export const lookTo = (at: readonly { x: number; pan: number }[], pan: number, w: number): -1 | 0 | 1 => {
+  'worklet';
+  if (!at.length) return 0;
+  for (const g of at) {
+    const x = g.x - pan * g.pan;
+    if (x > w * 0.06 && x < w * 0.94) return 0;
+  }
+  const last = at[at.length - 1];
+  return last.x - pan * last.pan < w / 2 ? -1 : 1;
 };
 
 /** Pan that puts a group in the middle of the screen. */

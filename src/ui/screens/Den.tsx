@@ -24,7 +24,7 @@ export const Den = () => {
   const roaming = save.roaming.map(id => creatureOf(save, id)).filter((c): c is Creature => !!c);
   const resting = save.creatures.filter(c => !save.roaming.includes(c.id));
   const cols = 3;
-  const cell = Math.floor((width - 28 - 24 - (cols - 1) * 12) / cols);
+  const cell = Math.floor((width - 28 - 30 - (cols - 1) * 12) / cols);
   const open = (id: string) => go({ at: 'creature', id, from: 'den' });
 
   return (

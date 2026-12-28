@@ -226,3 +226,17 @@ test('a duel stays the same on both phones to the end', async () => {
   expect(b.store.view.battle!.state).toEqual(a.store.view.battle!.state);
   expect(a.store.view.battle!.spoils).not.toBeNull();
 });
+
+test('a duel ends when the other side goes silent', async () => {
+  const { a, b } = await pair();
+  a.store.actions.challenge(B);
+  await run(20);
+  b.store.actions.answerInvite(true);
+  await run(20);
+  b.store.stop();
+  a.store.actions.act({ t: 'skill', i: 0 });
+  await run(80_000);
+  expect(a.store.view.battle).not.toBeNull();
+  await run(15_000);
+  expect(a.store.view.battle).toBeNull();
+});

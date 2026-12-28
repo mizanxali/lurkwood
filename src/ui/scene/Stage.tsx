@@ -21,16 +21,18 @@ export const StageSprite = memo(({ species, level, rarity, size, flip, bubble, r
   const clock = useClock();
   const sheet = useSheet(species, level);
   const shell = useImage(items.bubble ?? null);
-  const w = size * 1.5;
-  const h = size * 1.12;
+  // Room for the beams to fade out before the canvas ends.
+  const w = size * (rays ? 2.1 : 1.5);
+  const h = size * (rays ? 2.1 : 1.12);
+  const extra = rays ? size * 0.49 : 0;
   const cx = w / 2;
-  const ground = h - size * 0.12;
+  const ground = h - extra - size * 0.12;
   const halo = RARITY_COLOR[rarity];
   const beams = useMemo(() => {
     const p = Skia.PathBuilder.Make();
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI * 2;
-      p.moveTo(0, 0).lineTo(Math.cos(a) * size, Math.sin(a) * size).lineTo(Math.cos(a + 0.26) * size, Math.sin(a + 0.26) * size).close();
+      p.moveTo(0, 0).lineTo(Math.cos(a) * size * 1.1, Math.sin(a) * size * 1.1).lineTo(Math.cos(a + 0.26) * size * 1.1, Math.sin(a + 0.26) * size * 1.1).close();
     }
     return p.detach();
   }, [size]);
@@ -39,17 +41,17 @@ export const StageSprite = memo(({ species, level, rarity, size, flip, bubble, r
     { translateX: cx }, { translateY: ground - size * 0.36 }, { scaleX: 1 + Math.sin(clock.value / 580) * 0.02 }, { scaleY: 1 - Math.sin(clock.value / 580) * 0.02 },
   ]);
   return (
-    <View style={[styles.box, { height: h }]} pointerEvents="none">
-      <Canvas style={{ width: w, height: h }}>
+    <View style={[styles.box, { height: h - extra * 2 }]} pointerEvents="none">
+      <Canvas style={{ width: w, height: h, marginVertical: -extra }}>
         {rays && (
           <Group transform={turn}>
             <Path path={beams} >
-              <RadialGradient c={vec(0, 0)} r={size * 0.78} colors={['rgba(255,226,138,0.95)', 'rgba(255,226,138,0)']} />
+              <RadialGradient c={vec(0, 0)} r={size} colors={['rgba(255,220,120,0.9)', 'rgba(255,196,84,0.35)', 'rgba(255,180,60,0)']} />
             </Path>
           </Group>
         )}
         <Circle cx={cx} cy={h * 0.52} r={size * 0.6}>
-          <RadialGradient c={vec(cx, h * 0.52)} r={size * 0.58} colors={[rarity === 'common' ? 'rgba(255,248,214,0.9)' : `${halo}aa`, `${halo}00`]} />
+          <RadialGradient c={vec(cx, h * 0.52)} r={size * 0.58} colors={[rarity === 'common' || rays ? 'rgba(255,248,214,0.9)' : `${halo}aa`, rays ? 'rgba(255,236,170,0)' : `${halo}00`]} />
         </Circle>
         <Idler sheet={sheet} clock={clock} x={cx} y={ground} size={size} flip={flip} seed={0.3} />
         {bubble && (
