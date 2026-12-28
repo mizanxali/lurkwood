@@ -107,8 +107,8 @@ def hootle():
     H = Face((.02, 0, .98), 1.06)
 
     v = Volume()
-    v.add(Ball((0, 0, .84), (.64, .69, .64)), 'body', .1, BLUE)
-    v.add(Ball((.02, 0, 1.02), (.58, .63, .50)), 'head', .2, BLUE)
+    v.add(Ball((-.02, 0, .62), (.57, .62, .42)), 'body', .1, BLUE)
+    v.add(Ball((.02, 0, .93), (.62, .68, .59)), 'head', .2, BLUE)
     # fluff that will not lie flat
     ring = []
     for k in range(16):
@@ -131,10 +131,10 @@ def hootle():
     # wings far too small for the job
     for s, m in (('R', 1), ('L', -1)):
         M = np.array([1, m, 1])
-        for k, (d, L) in enumerate((((-1, -.30, -.30), .50), ((-.86, -.36, -.72), .56), ((-.55, -.38, -1), .54))):
-            feather(cr, f'wing{k}{s}', 'arm.' + s, vec((.02, -.64 - .02 * k, .98)) * M, vec(d) * M, L, .15, vec((-.2, -1, .3)) * M, (NIGHT, SLATE, SLATE), SNOW, .74)
-        for k, (d, L) in enumerate((((-1, -.30, -.42), .30), ((-.62, -.36, -.95), .32))):
-            feather(cr, f'wcov{k}{s}', 'arm.' + s, vec((.06, -.70, 1.0)) * M, vec(d) * M, L, .13, vec((-.2, -1, .3)) * M, (SLATE, BLUE, BLUE), PALE, .70)
+        for k, (d, L) in enumerate((((-1, -.80, -.10), .52), ((-.86, -.80, -.52), .58), ((-.50, -.72, -.95), .56))):
+            feather(cr, f'wing{k}{s}', 'arm.' + s, vec((.12, -.62 - .02 * k, .94)) * M, vec(d) * M, L, .15, vec((-.2, -1, .3)) * M, (NIGHT, SLATE, SLATE), SNOW, .74)
+        for k, (d, L) in enumerate((((-1, -.80, -.22), .32), ((-.62, -.76, -.80), .34))):
+            feather(cr, f'wcov{k}{s}', 'arm.' + s, vec((.15, -.68, .96)) * M, vec(d) * M, L, .13, vec((-.2, -1, .3)) * M, (SLATE, BLUE, BLUE), PALE, .70)
 
     # one curl, as if a small wind lives up there
     pts = [(.06, 0, 1.40), (.0, 0, 1.58), (.0, 0, 1.76), (.10, 0, 1.91), (.25, 0, 1.92), (.33, 0, 1.81), (.27, 0, 1.71), (.19, 0, 1.75)]
@@ -228,7 +228,7 @@ def gustrel():
 
 
 def tempestrix():
-    cr = Creature('owl', 3, height=388, turn=42)
+    cr = Creature('owl', 3, height=380, turn=42)
     sky()
     look = rot(0, 0, 42) @ EYE
     across = rot(0, 0, 42) @ vec((1, 0, 0))
@@ -313,7 +313,7 @@ def tempestrix():
             wn, wf, e = 4 * f, -4 * f, 4 * g
         else:
             w = winding(clip, i)
-            u = -8 * max(w, 0) - 24 * min(w, 0)
+            u = (22 if clip == 'hurt' else 15) * max(w, 0) - 26 * min(w, 0)
             wn, wf, e = u, -u, u * .35
         q = {'wingN0': {'axis': (look, -wn)}, 'wingN1': {'axis': (look, -e)}, 'wingF0': {'axis': (look, -wf)}, 'wingF1': {'axis': (look, e)}}
         if clip == 'idle':

@@ -458,7 +458,8 @@ class Creature:
         good = ok[Q].all(1) & (np.ptp(dep[Q], axis=1) < .3)
         mat, tex = decal_material(name)
         ob = self._object(name, H, Q[good], None, None, [], mat, 0, uv)
-        it = Item(ob, H, self.weights([bone], np.ones((len(H), 1))))
+        # follow the skin underneath, not just one bone, or the eyes sink in when the head tilts
+        it = Item(ob, H, self.weights([q[1] for q in vol.parts], vol.shares(H)))
         it.images = {k: image(f'{name}-{k}', v) for k, v in images.items()}
         it.tex, it.kind = tex, kind or name.split('.')[0]
         self.items.append(it)
@@ -678,7 +679,7 @@ LUNGE = {
     'x': [-12, -24, 26, 78, 84, 50, 18, 3],
     'y': [0, 0, 16, 9, 0, 8, 3, 0],
     'stretch': [.98, .96, 1.08, 1.09, .97, 1.0, 1.01, 1.0],
-    'up': [.94, .86, .95, .93, 1.02, 1.0, .99, 1.0],
+    'up': [.94, .86, .95, .93, .97, 1.0, .99, 1.0],
     'pitch': [-3, -8, -10, 6, 10, 3, 0, 0],
     'wind': [.6, 1, -.5, -1, -.9, -.4, -.1, 0],
 }
@@ -945,3 +946,28 @@ def crystal(cr, name, bone, at, way, length, r, cols=('#1b8a86', '#4fd6c0', '#d8
     it = Item(ob, V, cr.weights([bone], np.ones((len(V), 1))))
     cr.items.append(it)
     return it
+
+
+def card(cr, name, bone, at, across, up, canvas, centre=(0, 0), n=14, bow=0.):
+    """A painted sheet in the plane of `across` and `up`, such as a moth's wing. Its ink is in the painting."""
+    g = np.linspace(-1, 1, n)
+    X, Y = np.meshgrid(g, g)
+    X, Y = X.ravel(), Y.ravel()
+    x, y = X * canvas.ex + centre[0], Y * canvas.ey + centre[1]
+    nrm = np.cross(across, up)
+    V = vec(at) + x[:, None] * vec(across) + y[:, None] * vec(up) - (bow * x * x)[:, None] * np.sign(nrm @ EYE_FLAT(cr)) * nrm
+    i, j = np.meshgrid(np.arange(n - 1), np.arange(n - 1), indexing='ij')
+    a = i * n + j
+    Q = np.stack([a, a + 1, a + n + 1, a + n], -1).reshape(-1, 4)
+    mat, tex = decal_material(name)
+    mat.surface_render_method = 'DITHERED'
+    ob = cr._object(name, V, Q, None, None, [], mat, 0, np.stack([X, Y], 1) * .5 + .5)
+    it = Item(ob, V, cr.weights([bone], np.ones((len(V), 1))))
+    it.images, it.tex, it.kind = {'open': image(name + '-img', canvas.rgba())}, tex, 'card'
+    cr.items.append(it)
+    return it
+
+
+def EYE_FLAT(cr):
+    """The direction of the camera in the creature's own space."""
+    return rot(0, 0, cr.turn) @ EYE
