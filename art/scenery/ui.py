@@ -61,7 +61,7 @@ def inked(p, w, h, r):
 
 def panel():
     reset(1536, 1536, 3.84, 0)
-    S = 3.84 - .09
+    S = 3.84 - .15
     objs = []
     parch = flat('#f4e6c1')
     slab(rrect(S - .5, S - .5, .2), .04, parch, .01, y=.10, res=30)
@@ -102,7 +102,7 @@ def panel():
 
 def button_base(gold):
     reset(1536, 576, 3.84, 0)
-    W, H = 3.84 - .09, 1.44 - .09
+    W, H = 3.84 - .15, 1.44 - .15
     objs = []
     if gold:
         lo = paint('#7a3d10', '#a5591a', '#c9761f', bscale=2)
@@ -111,7 +111,8 @@ def button_base(gold):
         dk = '#b8691a'
     else:
         lo = paint('#33201a', '#5b3a22', '#6d4a2c', bscale=2)
-        top = paint('#5b3a22', '#96623a', '#c98f4e', bscale=2, streak='#6d4527', streak_amt=.75, streak_scale=5, streak_stretch=(.12, 1, 1), t2=.95, rim_amt=.7)
+        # no grain: it averages to another tone between the corners and shows as a box
+        top = paint('#5b3a22', '#96623a', '#c98f4e', bscale=2, brush=.03, t2=.95, rim_amt=.7)
         line = '#dba65c'
         dk = '#4a2d1c'
     # the lower slab shows as a lip, so the button looks pressable

@@ -439,7 +439,7 @@ def bark_shield():
 
 
 def amber_eye():
-    start(2.6, 0)
+    start(2.9, 0)
     objs = []
     # almond lids of carved wood holding an amber iris
     al = lambda s, h=1: [(1.12 * s * math.cos(a), .78 * h * s * math.sin(a) * abs(math.sin(a)) ** .25) for a in np.linspace(0, 2 * math.pi, 72, endpoint=False)]
