@@ -7,6 +7,9 @@ export const sprites: Record<string, number | undefined> = {
   'fox-1': require('../../../assets/sprites/fox-1.webp'),
   'fox-2': require('../../../assets/sprites/fox-2.webp'),
   'fox-3': require('../../../assets/sprites/fox-3.webp'),
+  'jackalope-1': require('../../../assets/sprites/jackalope-1.webp'),
+  'jackalope-2': require('../../../assets/sprites/jackalope-2.webp'),
+  'jackalope-3': require('../../../assets/sprites/jackalope-3.webp'),
 };
 
 export const smallSprites: Record<string, number | undefined> = {
@@ -16,6 +19,9 @@ export const smallSprites: Record<string, number | undefined> = {
   'fox-1': require('./small/fox-1.webp'),
   'fox-2': require('./small/fox-2.webp'),
   'fox-3': require('./small/fox-3.webp'),
+  'jackalope-1': require('./small/jackalope-1.webp'),
+  'jackalope-2': require('./small/jackalope-2.webp'),
+  'jackalope-3': require('./small/jackalope-3.webp'),
 };
 
 export const portraits: Record<string, number | undefined> = {
@@ -25,6 +31,9 @@ export const portraits: Record<string, number | undefined> = {
   'fox-1': require('../../../assets/portraits/fox-1.webp'),
   'fox-2': require('../../../assets/portraits/fox-2.webp'),
   'fox-3': require('../../../assets/portraits/fox-3.webp'),
+  'jackalope-1': require('../../../assets/portraits/jackalope-1.webp'),
+  'jackalope-2': require('../../../assets/portraits/jackalope-2.webp'),
+  'jackalope-3': require('../../../assets/portraits/jackalope-3.webp'),
 };
 
 export const scenes: Record<string, number | undefined> = {

@@ -9,6 +9,7 @@ import { elementOf, formOf, nameOf, skillsOf } from '../../core/creature';
 import { matchup } from '../../core/elements';
 import { RELICS } from '../../core/relics';
 import type { Skill } from '../../core/skills';
+import { playSfx, playVoice } from '../../sound';
 import { useGame } from '../../state/context';
 import type { LiveBattle } from '../../state/types';
 import { Art } from '../art/Art';
@@ -206,7 +207,7 @@ const SkillBtn = memo(({ f, slot, skill, foe, enabled, waiting, onPress, onHold 
           <Txt kind="display" size={17} color={C.cream} drop fit>{name}</Txt>
           <View style={styles.power}>
             <Txt kind="bold" size={14} color={C.cream} drop>
-              {skill.power ? `${skill.power}${skill.hits ? ` x${skill.hits[0]}-${skill.hits[1]}` : ''}` : 'Trick'}
+              {skill.power ? `Power ${skill.power}${skill.hits ? ` x${skill.hits[0]}-${skill.hits[1]}` : ''}` : 'Trick'}
             </Txt>
             {edge > 100 && <Txt kind="display" size={13} color="#fff2a8" drop>Super</Txt>}
             {edge < 100 && <Txt kind="display" size={13} color="#e1e8f2" drop>Weak</Txt>}
@@ -278,7 +279,24 @@ const Leave = ({ battle, enabled, onFlee, onLeave, over }: {
 // The end ------------------------------------------------------------------------
 
 const Ending = ({ battle, me, foe }: { battle: LiveBattle; me: Fighter; foe: Fighter }) => {
-  const { actions } = useGame();
+  const { view, actions } = useGame();
+  // The fight was fought with the creatures as they were; the save has moved on.
+  const [grew] = useState(() => battle.state.teams[battle.mySide].flatMap(f => {
+    const now = view.save?.creatures.find(c => c.id === f.c.id);
+    return now && now.level > f.c.level ? [`${nameOf(f.c)} is level ${now.level} now`] : [];
+  }));
+  const home = battle.handOver === 'done';
+  const prize = foe.c;
+  useEffect(() => {
+    if (!grew.length) return;
+    const t = setTimeout(() => playSfx('level_up'), 900);
+    return () => clearTimeout(t);
+  }, [grew]);
+  useEffect(() => {
+    if (!home) return;
+    playSfx('arrive');
+    playVoice(prize.species, formOf(prize.level));
+  }, [home, prize]);
   const v = verdictOf(battle, nameOf(foe.c), nameOf(me.c));
   const { spoils, handOver } = battle;
   const failed = handOver && typeof handOver === 'object' ? handOver.failed : null;
@@ -299,6 +317,12 @@ const Ending = ({ battle, me, foe }: { battle: LiveBattle; me: Fighter; foe: Fig
           {spoils.relic && <Spoil icon={spoils.relic} text={RELICS[spoils.relic]?.name ?? 'Relic'} />}
         </View>
       )}
+      {grew.map(g => (
+        <View key={g} style={styles.grew}>
+          <Art name="star" size={24} />
+          <Txt kind="display" size={17}>{g}</Txt>
+        </View>
+      ))}
     </Popup>
   );
 };
@@ -364,5 +388,6 @@ const styles = StyleSheet.create({
   mate: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 66 },
   endFace: { alignItems: 'center', marginBottom: 10 },
   spoils: { flexDirection: 'row', justifyContent: 'center', gap: 16, marginTop: 12 },
+  grew: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 8 },
   spoil: { alignItems: 'center', gap: 2 },
 });

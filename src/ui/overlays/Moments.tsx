@@ -6,6 +6,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { elementOf, formOf, nameOf, type Creature } from '../../core/creature';
 import { SPECIES } from '../../core/species';
+import { playSfx, playVoice } from '../../sound';
 import { Art } from '../art/Art';
 import { ElementBadge, RarityTag } from '../kit/Bits';
 import { Btn } from '../kit/Btn';
@@ -44,14 +45,33 @@ const useLater = (ms: number) => {
   return done;
 };
 
+/** Sounds whose high point has to land on the blink start that much earlier. */
+const POP = 550;
+const CHORD = 1550;
+
+/** A sound with its high point at `at`, then the newcomer's own voice. */
+const useFanfare = (name: 'egg_hatch' | 'evolve', at: number, lead: number, c: Creature) => {
+  const { species, level } = c;
+  useEffect(() => {
+    const a = setTimeout(() => playSfx(name), Math.max(0, at - lead));
+    const b = setTimeout(() => playVoice(species, formOf(level)), at + 500);
+    return () => {
+      clearTimeout(a);
+      clearTimeout(b);
+    };
+  }, [name, at, lead, species, level]);
+};
+
 const HATCH = 1700;
 
 export const Hatching = ({ c, onClose, onVisit }: { c: Creature; onClose: () => void; onVisit: () => void }) => {
   const out = useLater(HATCH);
+  useFanfare('egg_hatch', HATCH, POP, c);
   const cracked = useLater(HATCH * 0.5);
   const rock = useSharedValue(0);
   const grow = useSharedValue(1);
   useEffect(() => {
+    playSfx('egg_wobble');
     const kick = (a: number, d: number) => [withTiming(a, { duration: d }), withTiming(-a, { duration: d }), withTiming(0, { duration: d })];
     rock.value = withSequence(...kick(7, 80), withTiming(0, { duration: 260 }), ...kick(11, 70), withTiming(0, { duration: 160 }), ...kick(15, 50), ...kick(17, 45), ...kick(19, 40));
     grow.value = withDelay(HATCH - 420, withTiming(1.25, { duration: 420 }));
@@ -88,6 +108,7 @@ const GROW = 2300;
 
 export const Evolution = ({ c, was, onClose }: { c: Creature; was: number; onClose: () => void }) => {
   const done = useLater(GROW);
+  useFanfare('evolve', GROW, CHORD, c);
   const flick = useSharedValue(1);
   const lift = useSharedValue(1);
   useEffect(() => {

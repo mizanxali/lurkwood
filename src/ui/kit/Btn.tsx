@@ -1,12 +1,18 @@
 import React, { memo, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import { playSfx } from '../../sound';
 import { Art } from '../art/Art';
 import { C, TOUCH } from '../theme';
 import { Nine, type FrameName } from './Nine';
 import { Txt } from './Txt';
 
 type Hue = Exclude<FrameName, 'panel'>;
+
+const heard = (f?: () => void) => f && (() => {
+  playSfx('press');
+  f();
+});
 
 /** Springy push, shared by everything that can be pressed. */
 export const usePress = () => {
@@ -49,7 +55,7 @@ export const Btn = memo(({ label, icon, hue = 'gold', size = 'normal', onPress, 
       accessibilityLabel={a11y ?? label}
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
-      onPress={onPress}
+      onPress={heard(onPress)}
       onPressIn={press.onPressIn}
       onPressOut={press.onPressOut}
       style={[{ height, minWidth: height + 4 }, disabled && styles.off, style]}>
@@ -81,7 +87,7 @@ export const Tap = memo(({ children, onPress, disabled, a11y, style, selected }:
   return (
     <Pressable
       accessibilityRole="button" accessibilityLabel={a11y} accessibilityState={{ disabled: !!disabled, selected }}
-      disabled={disabled} onPress={onPress} onPressIn={press.onPressIn} onPressOut={press.onPressOut} style={style}>
+      disabled={disabled} onPress={heard(onPress)} onPressIn={press.onPressIn} onPressOut={press.onPressOut} style={style}>
       <Animated.View style={[styles.fill, face]}>{children}</Animated.View>
     </Pressable>
   );

@@ -18,9 +18,9 @@ const FRAMES = {
   panel: { source: ui.panel, slice: { w: 384, h: 384, cx: 96, cy: 96 }, bare: C.parchment },
   wood: { source: ui.button, slice: BUTTON, bare: C.wood },
   gold: { source: ui['button-gold'], slice: BUTTON, bare: C.amber },
-  green: { source: require('../art/tex/button-green.webp'), slice: BUTTON, bare: C.grass },
-  red: { source: require('../art/tex/button-red.webp'), slice: BUTTON, bare: C.red },
-  paper: { source: require('../art/tex/button-paper.webp'), slice: BUTTON, bare: C.parchmentDark },
+  green: { source: require('../art/tint/button-green.webp'), slice: BUTTON, bare: C.grass },
+  red: { source: require('../art/tint/button-red.webp'), slice: BUTTON, bare: C.red },
+  paper: { source: require('../art/tint/button-paper.webp'), slice: BUTTON, bare: C.parchmentDark },
 } satisfies Record<string, { source: number | undefined; slice: Slice; bare: string }>;
 
 export type FrameName = keyof typeof FRAMES;

@@ -2,6 +2,7 @@ import { Atlas, Group, Oval, Skia, useRectBuffer } from '@shopify/react-native-s
 import React, { memo, useMemo } from 'react';
 import { useDerivedValue, type SharedValue } from 'react-native-reanimated';
 import { COLS, GROUND, IDLE_FRAMES, IDLE_MS, type Sheet } from '../art/sheets';
+import { TINT } from './tint';
 
 /** Just the picture of one creature, standing on 0,0. The caller moves it. */
 export const Figure = ({ sheet, frame, size, colors }: {
@@ -22,7 +23,7 @@ export const Figure = ({ sheet, frame, size, colors }: {
   return (
     <Atlas
       image={sheet.image} sprites={rects} transforms={place}
-      colors={colors as never} colorBlendMode={colors ? 'srcATop' : undefined}
+      colors={colors as never} colorBlendMode={colors ? TINT : undefined}
       sampling={LINEAR}
     />
   );

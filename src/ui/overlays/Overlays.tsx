@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { elementOf, formOf, nameOf, type Creature } from '../../core/creature';
 import { useGame } from '../../state/context';
 import type { Toast } from '../../state/types';
+import { playSfx } from '../../sound';
 import { Art } from '../art/Art';
 import { Face } from '../kit/Bits';
 import { Board } from '../kit/Board';
@@ -21,12 +22,16 @@ export const Overlays = () => {
   const { view, actions } = useGame();
   const { alert, invite, toast, busy, battle } = view;
   const [grown, next] = useGrown();
+  const alarm = !!alert && !battle;
+  useEffect(() => {
+    if (alarm) playSfx('raid_alert');
+  }, [alarm]);
   return (
     <>
       {grown && !battle && <Evolution key={grown.c.id} c={grown.c} was={grown.was} onClose={next} />}
       {alert && !battle && (
         <Popup
-          title="Thief!" dim={0.7}
+          title="Thief!" dim={0.7} silent
           footer={(
             <>
               <Btn label="Let it go" hue="wood" onPress={actions.dismissAlert} style={styles.two} />
@@ -92,6 +97,10 @@ const TONE = { good: ['check', '#dbe9a8'], bad: ['revenge', '#f3c4a4'], plain: [
 
 const ToastSign = ({ toast, onDone }: { toast: Toast; onDone: () => void }) => {
   const safe = useSafeAreaInsets();
+  useEffect(() => {
+    if (toast.tone === 'bad') playSfx('denied');
+    else if (toast.tone === 'good') playSfx('met');
+  }, [toast]);
   const done = useRef(onDone);
   done.current = onDone;
   useEffect(() => {

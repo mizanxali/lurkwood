@@ -64,7 +64,23 @@ const shrink = () => {
     }
   }
 };
-if (!args.includes('--no-shrink')) shrink();
+/** The painted gold button in the other colours the game needs: brightness, saturation, hue. */
+const TINTS = { green: '76,46,138', red: '80,66,83', paper: '116,42,100' };
+const tint = () => {
+  const src = ui['button-gold'];
+  if (!src) return;
+  const dir = join(root, 'src/ui/art/tint');
+  mkdirSync(dir, { recursive: true });
+  for (const [name, how] of Object.entries(TINTS)) {
+    const dst = join(dir, `button-${name}.webp`);
+    if (existsSync(dst) && statSync(dst).mtimeMs >= statSync(src).mtimeMs && !args.includes('--force')) continue;
+    execFileSync('magick', [src, '-modulate', how, '-quality', '92', dst]);
+  }
+};
+if (!args.includes('--no-shrink')) {
+  shrink();
+  tint();
+}
 const small = scan(smallDir, isCreature);
 
 const table = (name, files) => {

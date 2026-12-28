@@ -1,5 +1,5 @@
 import React, { memo, useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import {
   elementOf, formOf, nameOf, powerOf, skillsOf, statsOf, trainingCap, trainingCost, xpToNext, type Creature,
 } from '../../core/creature';
@@ -7,6 +7,7 @@ import { RELICS } from '../../core/relics';
 import { creatureOf } from '../../core/save';
 import { SPECIES, STAT_KEYS, STAT_NAMES, type StatKey } from '../../core/species';
 import { EVOLVE_AT, MAX_LEVEL, MAX_ROAMING, SHIELDLESS_HEAT, tuning } from '../../core/tuning';
+import { playSfx, playVoice } from '../../sound';
 import { useGame } from '../../state/context';
 import { Art } from '../art/Art';
 import { Bar } from '../kit/Bar';
@@ -49,7 +50,9 @@ export const CreaturePage = ({ id }: { id: string }) => {
     <>
       <Screen title={nameOf(c)} onBack={back} right={<Berries n={save.berries} />}>
         <View>
-          <StageSprite species={c.species} level={c.level} rarity={c.rarity} size={236} bubble={bubble > 0} />
+          <Pressable accessibilityRole="button" accessibilityLabel={`Poke ${nameOf(c)}`} onPress={() => playVoice(c.species, form)}>
+            <StageSprite species={c.species} level={c.level} rarity={c.rarity} size={236} bubble={bubble > 0} />
+          </Pressable>
           <View style={styles.tags}>
             <ElementBadge element={element} size={34} />
             <Txt kind="display" size={24} color={C.cream} drop>{`Level ${c.level}`}</Txt>
@@ -80,7 +83,10 @@ export const CreaturePage = ({ id }: { id: string }) => {
           {roams && !c.starter && (
             <Btn
               label={bubble > 0 ? `Bubble up, ${countdown(bubble)}` : 'Blow a bubble'} icon="bubble" hue="paper"
-              disabled={bubble > 0 || save.heat >= SHIELDLESS_HEAT || save.berries < tuning.bubbleCost} onPress={() => actions.bubble(id)}
+              disabled={bubble > 0 || save.heat >= SHIELDLESS_HEAT || save.berries < tuning.bubbleCost} onPress={() => {
+                playSfx('bubble');
+                actions.bubble(id);
+              }}
               extra={bubble > 0 ? null : <Price n={tuning.bubbleCost} dark />}
             />
           )}
@@ -97,7 +103,10 @@ export const CreaturePage = ({ id }: { id: string }) => {
             <Txt kind="display" size={21}>Training</Txt>
             <Txt kind="bold" size={16} color={C.inkSoft}>{`Power ${powerOf(c)}`}</Txt>
           </View>
-          {STAT_KEYS.map(k => <StatRow key={k} c={c} k={k} berries={save.berries} onTrain={() => actions.train(id, k)} />)}
+          {STAT_KEYS.map(k => <StatRow key={k} c={c} k={k} berries={save.berries} onTrain={() => {
+            playSfx('coins');
+            actions.train(id, k);
+          }} />)}
         </Board>
 
         <Board look="parchment" inner={styles.pad}>

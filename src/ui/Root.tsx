@@ -1,8 +1,10 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { BackHandler, StatusBar, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useGame } from '../state/context';
+import { playMusic } from '../sound';
+import { recallMuted } from './hush';
 import { back, usePlace } from './nav';
 import { Overlays } from './overlays/Overlays';
 import { Battle } from './screens/Battle';
@@ -29,7 +31,17 @@ const Places = () => {
 
 export default function Root() {
   const { view } = useGame();
-  const fighting = !!view.battle;
+  const { battle } = view;
+  const fighting = !!battle;
+  const [heard, setHeard] = useState(false);
+  useEffect(() => {
+    recallMuted().then(() => setHeard(true));
+  }, []);
+  // Silence under the result, so the sting has the room to itself.
+  const tune = !battle ? 'forest' : battle.state.ending ? null : 'battle';
+  useEffect(() => {
+    if (heard && view.ready) playMusic(tune);
+  }, [heard, tune, view.ready]);
   useEffect(() => {
     // A fight is left by its own button, never by the back gesture.
     const sub = BackHandler.addEventListener('hardwareBackPress', () => fighting || back());

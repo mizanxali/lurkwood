@@ -4,7 +4,8 @@ import { Easing, useReducedMotion, useSharedValue, withDelay, withSequence, with
 import { scheduleOnUI } from 'react-native-worklets';
 import type { BattleEvent, BattleState, Side } from '../../core/battle';
 import type { Element } from '../../core/elements';
-import { nameOf } from '../../core/creature';
+import { formOf, nameOf, type Creature } from '../../core/creature';
+import { playSfx, playVoice, sfxFor } from '../../sound';
 import type { LiveBattle } from '../../state/types';
 import {
   applyEvent, beatsOf, lengthOf, shownOf, SNARE_FLY, SNARE_SHAKE, type Beat, type Shown,
@@ -25,6 +26,8 @@ export interface Pop {
 
 const CELL: Record<Element, number> = { fire: 0, water: 3, nature: 2, earth: 4, wind: 6, lightning: 1 };
 const STAT = { attack: 'Attack', defense: 'Defense', speed: 'Speed', accuracy: 'Aim' };
+
+const speak = (c: Creature) => playVoice(c.species, formOf(c.level));
 
 const REST: Burst = { at: -9999, x: 0, y: 0, cell: 0, power: 0, fall: 0, a: [1, 1, 1], b: [1, 1, 1] };
 
@@ -100,6 +103,11 @@ export const useDirector = (battle: LiveBattle, w: number, h: number) => {
     const mid = (s: 'me' | 'foe') => ({ x: kit[s].at.x, y: kit[s].at.y - kit[s].at.size * 0.36 });
     const apply = () => setShown(s => applyEvent(s, e));
     const nameAt = (s: Shown, side: Side) => nameOf(before.teams[side][s.active[side]].c);
+
+    const sound = sfxFor(e, element, mine);
+    if (sound) playSfx(sound);
+    // A critical hit rings over the blow itself.
+    if (e.t === 'damage' && e.crit) playSfx(element ? `hit_${element}` : 'hit');
 
     switch (e.t) {
       case 'skill': {
@@ -216,6 +224,7 @@ export const useDirector = (battle: LiveBattle, w: number, h: number) => {
           apply();
           setLine(`${s === 'me' ? 'Go' : 'Here comes'}, ${nameOf(before.teams[e.side][e.index].c)}!`.replace('comes,', 'comes'));
           kit[s].m.enter(60);
+          speak(before.teams[e.side][e.index].c);
         });
         break;
       }
@@ -257,6 +266,7 @@ export const useDirector = (battle: LiveBattle, w: number, h: number) => {
         for (let i = 0; i < e.shakes; i++) {
           after(SNARE_FLY + 160 + i * SNARE_SHAKE, () => {
             setLine(['It is wriggling...', 'Still wriggling...', 'Almost...'][i]);
+            playSfx('snare_shake');
             const k = 0.3 + i * 0.05;
             snare.turn.value = withSequence(
               ...[1, -1, 0.7, -0.4, 0].map(j => withTiming(j * k, { duration: 80, easing: quad })),
@@ -265,6 +275,7 @@ export const useDirector = (battle: LiveBattle, w: number, h: number) => {
           });
         }
         after(SNARE_FLY + e.shakes * SNARE_SHAKE + 180, () => {
+          playSfx(e.caught ? 'snare_catch' : 'snare_break');
           if (e.caught) {
             setLine('Caught!');
             pop(to, 'Caught!', '#ffd36b', 46, 1);
@@ -302,6 +313,8 @@ export const useDirector = (battle: LiveBattle, w: number, h: number) => {
     }
     moves(myRig, 1, w).enter(120);
     moves(foeRig, -1, w).enter(320);
+    after(260, () => speak(started.teams[mine][started.active[mine]].c));
+    after(760, () => speak(started.teams[mine === 0 ? 1 : 0][started.active[mine === 0 ? 1 : 0]].c));
     white.value = 0.9;
     white.value = withDelay(60, withTiming(0, { duration: 420 }));
     // Once per fight.
