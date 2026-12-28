@@ -754,7 +754,7 @@ def stand(clip, i, p, amp=1., tails=('tail',), sway=1.):
         q['body'] = {'rot': (0, -9 * w, 6 * w), 'loc': (-.06 * w, 0, -.06 * max(w, 0))}
         q['head'] = {'rot': (0, -6 * w, -6 * abs(w)), 'loc': (-.04 * w, 0, -.05 * max(w, 0))}
         for s, k in (('R', 1), ('L', -1)):
-            q['arm.' + s] = {'rot': (0, 60 * w if w > 0 else 85 * w, -12 * w * k)}
+            q['arm.' + s] = {'rot': (0, 50 * w if w > 0 else 55 * w, -12 * w * k)}
         q['foot.R'] = {'loc': (-.16 * min(w, 0), 0, 0)}
         q['foot.L'] = {'loc': (.12 * min(w, 0), 0, 0)}
         for j, k in ((j, k) for j in range(len(tails)) for k in range(6)):
@@ -801,3 +801,89 @@ def floaters(cr, name, spots, make, rise=.5, turn=0.):
             q[b] = {'loc': (0, 0, rise * (t - .5)), 'scale': max(math.sin(math.pi * t), .001) ** .7, 'rot': (0, 0, turn * t)}
         return q
     return f
+
+
+# ---------------------------------------------------------------- foliage and other trimmings
+
+def leaf(cr, name, bone, at, way, length, width, up=(0, 0, 1), cols=('#3f8f3f', '#6fbf4a', '#c9e265'), bend=(0, 0, 0), line=.8,
+         both=False, thick=.16, vein='#2f6e3b', shape=.42, deform=None):
+    """One leaf: pointed at the tip, narrow at the stalk, with a painted midrib."""
+    at, way, bend = vec(at), vec(way) / np.linalg.norm(way), vec(bend)
+    pts = [at + way * length * t + bend * length * t * t for t in np.linspace(0, 1, 5)]
+    path = np.asarray(pts)
+
+    def r(t):
+        a = np.sin(np.pi * t ** (np.log(.5) / np.log(shape)))
+        return width * max(a, 0) ** .85 * (1 - .25 * t) + .006
+
+    def mid(V, N, t):
+        i = np.clip(t * 4, 0, 3.999)
+        k = i.astype(int)
+        c = path[k] + (path[k + 1] - path[k]) * (i - k)[:, None]
+        d = np.linalg.norm(V - c, axis=1)
+        return np.where(t < .86, .012 * (1 - t * .6) + thick * width * .5 - d, -1)
+    return cr.tube(name, pts, r, bone, cols, flat=thick, up=up, seg=20, n=26, line=line, both=both, layers=[(mid, vein)] if vein else (), deform=deform)
+
+
+def flower(cr, name, bone, at, face, size, petal='#ffb7cf', heart='#ffd36b', n=5, edge='#fff0f4', line=.7):
+    at, w = vec(at), vec(face) / np.linalg.norm(face)
+    a = np.cross(w, (0, 0, 1.) if abs(w[2]) < .9 else (1., 0, 0))
+    a /= np.linalg.norm(a)
+    b = np.cross(w, a)
+    v = Volume()
+    for k in range(n):
+        d = a * np.cos(TAU * k / n) + b * np.sin(TAU * k / n)
+        v.add(Limb(at + d * size * .25, at + d * size * .72 + w * size * .12, size * .22, size * .32, flat=(w, .45)), bone, .012, petal)
+    v.add(Ball(at + w * size * .16, size * .24), bone, .01, heart)
+
+    def tint(V, N, C):
+        e = np.linalg.norm(V - at, axis=1)[:, None] / size
+        return np.where(e < .36, C, C + (lin(edge) - C) * np.clip((e - .5) / .45, 0, 1))
+    return cr.skin(name, v, h=max(size * .07, .009), tint=tint, line=line)
+
+
+def rock(cr, name, bone, at, r, seed, col='#b8aa95', turn=(0, 0, 0), n=11, bevel=.03, line=.85, moss=None, both=False):
+    """A chipped stone with flat, softly bevelled faces. `moss` greens its top."""
+    r = vec([r] * 3 if np.isscalar(r) else r)
+    c = Chunk(at, r, seed=seed, n=n, bevel=bevel * float(r.min()) / .2, turn=turn)
+    v = Volume().add(c, bone, .05, col)
+    rng = np.random.default_rng(seed + 99)
+    f = rng.uniform(.90, 1.08)
+
+    def tint(V, N, C):
+        t = np.clip((V[:, 2:3] - at[2]) / r[2] * .5 + .5, 0, 1)
+        return C * f * (.82 + .30 * t)
+    lay = [(lambda V, N: (N[:, 2] - .62) * .12 + .02 * np.sin(V[:, 0] * 31 + V[:, 1] * 27), moss)] if moss else ()
+    out = cr.skin(name + ('.R' if both else ''), v, h=max(.012, min(.02, float(r.min()) * .09)), tint=tint, line=line, layers=lay)
+    if both:
+        w = Volume()
+        w.add(c.flip(), bone[:-2] + '.L' if bone.endswith('.R') else bone, .05, col)
+        cr.skin(name + '.L', w, h=max(.012, min(.02, float(r.min()) * .09)), tint=tint, line=line, layers=lay)
+    return out
+
+
+def aim(way):
+    """Rotation taking z to `way`."""
+    z = vec(way) / np.linalg.norm(way)
+    x = np.cross((0, 1, 0), z)
+    x /= np.linalg.norm(x)
+    return np.stack([x, np.cross(z, x), z], 1)
+
+
+def crystal(cr, name, bone, at, way, length, r, cols=('#1f8f86', '#5fdcc4', '#d8fff0'), spin=0., line=.85):
+    """Six sides and a pointed end. `at` is where it leaves the ground it grows from."""
+    way = vec(way) / np.linalg.norm(way)
+    a = np.arange(6) * TAU / 6 + spin
+    tip = .62
+    sides = [(np.cos(x), np.sin(x), 0) for x in a] + [(np.cos(x) * (1 - tip * tip) ** .5, np.sin(x) * (1 - tip * tip) ** .5, tip) for x in a] + [(0, 0, -1)]
+    top = 1 / tip
+    rz = length / (top + .35)
+    c = Chunk(vec(at) + way * rz * .35, (r, r, rz), bevel=.012, normals=sides)
+    c.m = aim(way)
+    v = Volume().add(c, bone, .05, cols[1])
+
+    def tint(V, N, C):
+        t = np.clip(((V - at) @ way) / length, 0, 1)[:, None]
+        k = lin(cols[0]) + (lin(cols[1]) - lin(cols[0])) * np.clip(t * 1.8, 0, 1)
+        return k + (lin(cols[2]) - k) * np.clip(t * 1.5 - .6, 0, 1)
+    return cr.skin(name, v, h=max(.011, min(.018, r * .11)), tint=tint, line=line, gloss=1.)
