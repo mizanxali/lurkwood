@@ -311,7 +311,7 @@ const Ending = ({ battle, me, foe }: { battle: LiveBattle; me: Fighter; foe: Fig
   const { spoils, handOver } = battle;
   const failed = handOver && typeof handOver === 'object' ? handOver.failed : null;
   return (
-    <Popup title={failed ? 'It slipped away' : v.title} dim={0.5} footer={<Btn label={handOver === 'pending' ? 'Keep walking' : 'Back to the forest'} hue={v.tone === 'bad' ? 'wood' : 'green'} onPress={actions.closeBattle} style={styles.fill} />}>
+    <Popup title={failed ? 'Lost it!' : v.title} dim={0.5} footer={<Btn label={handOver === 'pending' ? 'Keep walking' : 'Back to the forest'} hue={v.tone === 'bad' ? 'wood' : 'green'} onPress={actions.closeBattle} style={styles.fill} />}>
       <View style={styles.endFace}>
         {battle.kind === 'raid' && battle.state.ending === 'caught'
           ? <Prize handOver={handOver} f={foe} />
