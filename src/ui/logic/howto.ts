@@ -1,3 +1,4 @@
+import { matchup } from '../../core/elements';
 import { MAX_ROAMING, SHIELDLESS_HEAT, tuning, WANTED_HEAT } from '../../core/tuning';
 
 /** The words of the "how to play" cards. Numbers come from the rules themselves. */
@@ -32,13 +33,16 @@ export const cards = (first: string): Card[] => [
     lines: ['Tap one you like. Wear it down, then throw a snare: the weaker it is, the better your odds.'],
     steps: [
       { icon: 'crown', text: 'One with a crown can never be stolen.' },
-      { icon: 'foot', text: 'Do not knock it out, or it runs home.' },
+      { icon: 'heart', text: 'Do not knock it out, or it runs home.' },
       { icon: 'snare', text: `You carry ${tuning.snareMax} snares. A used one grows back in ${span(tuning.snareRefillMs)}.` },
     ],
   },
   {
     id: 'elements', title: 'Pick your fights',
-    lines: ['Each element beats the next one along. The right one hits half as hard again.'],
+    lines: [`Each element beats the next one along, and does ${matchup('fire', 'nature') - 100}% more damage to it.`],
+    steps: [
+      { icon: 'swap', text: 'Up to three of yours fight together. Swap if the one in front is a bad match.' },
+    ],
   },
   {
     id: 'keep', title: 'Keep yours safe',
