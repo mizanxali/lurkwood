@@ -4,7 +4,9 @@ buildscript {
         minSdkVersion = 24
         compileSdkVersion = 37
         targetSdkVersion = 36
-        ndkVersion = "27.1.12297006"
+        // React Native's prebuilt libraries need this NDK's C++ runtime. An older one
+        // builds fine, then fails at launch with "couldn't find DSO: libfbjni.so".
+        ndkVersion = "28.2.13676358"
         kotlinVersion = "2.3.21"
     }
     repositories {
