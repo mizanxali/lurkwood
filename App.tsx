@@ -1,15 +1,9 @@
-import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+/* eslint-disable @typescript-eslint/no-var-requires */
+import type { ComponentType } from 'react';
 
-export default function App() {
-  return (
-    <View style={styles.root}>
-      <Text style={styles.title}>Lurkwood</Text>
-    </View>
-  );
-}
+// Debug builds show the screens over fake data; release builds run the mesh.
+const Root: ComponentType = __DEV__
+  ? require('./src/ui/Preview').default
+  : require('./src/dev/Rig').default;
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#14251c', alignItems: 'center', justifyContent: 'center' },
-  title: { color: '#f4e6c1', fontSize: 40, fontWeight: '800' },
-});
+export default Root;
