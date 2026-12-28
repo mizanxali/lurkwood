@@ -6,6 +6,8 @@ import { GameStore } from '../src/state/store';
 import { Air, FakeMesh, MemoryVault } from './support/fakeAir';
 
 jest.useFakeTimers({ now: 1_800_000_000_000 });
+// An hour of play takes a second, but not on a Mac that is also building the app.
+jest.setTimeout(60_000);
 
 let seed = 0;
 const run = (ms: number) => jest.advanceTimersByTimeAsync(ms);

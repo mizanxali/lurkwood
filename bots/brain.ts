@@ -82,6 +82,7 @@ export class Brain {
     if (v.battle || v.busy || this.busy) return { ok: false, what: 'refused', why: 'It is busy with something else.' };
     this.busy = true;
     try {
+      if (v.save && v.save.creatures.length >= capacity(v.save)) this.makeRoom(v.save);
       const before = v.toast?.id;
       const over = new Promise<Outcome>(resolve => {
         this.ended = resolve;
@@ -205,18 +206,23 @@ export class Brain {
       log('sends out', idle[0].species);
       return a.setRoaming(idle[0].id, true);
     }
-    if (full && (egg || this.o.steal)) {
-      const weakest = idle.filter(c => !c.starter).pop();
-      if (weakest) {
-        log('lets go', weakest.species, `level ${weakest.level}`);
-        return a.release(weakest.id);
-      }
-    }
+    if (full && (egg || this.o.steal) && this.makeRoom(s)) return;
     if (s.berries >= PURSE * 2 && this.rng.chance(300)) {
       const c = creatureOf(s, this.rng.pick(s.roaming));
       const stat = this.rng.pick(STAT_KEYS);
       if (c && (c.training[stat] ?? 0) < trainingCap(c.level)) a.train(c.id, stat);
     }
+  }
+
+  /** Lets the weakest one in the den go. */
+  private makeRoom(s: Save): boolean {
+    const [weakest] = s.creatures
+      .filter(c => !c.starter && !s.roaming.includes(c.id))
+      .sort((x, y) => powerOf(x) - powerOf(y));
+    if (!weakest) return false;
+    log('lets go', weakest.species, `level ${weakest.level}`);
+    this.store.actions.release(weakest.id);
+    return true;
   }
 
   /** Shields its best one, but always leaves something to steal. */
