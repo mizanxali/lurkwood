@@ -61,6 +61,10 @@ export class FakeMesh implements Mesh {
     if (this.air.drop(this.address, to, body.k)) return;
     this.air.deliver(this.address, to, body);
   }
+  relinks = 0;
+  async relink() {
+    this.relinks++;
+  }
   async sign(text: string) {
     return { key: `key:${this.address}`, sig: `${this.address}|${text}` };
   }

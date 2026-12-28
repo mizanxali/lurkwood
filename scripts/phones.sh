@@ -44,3 +44,28 @@ afight() {
     seen $ALOG "hunt ended" 1 "$m" 2>/dev/null && return 0
   done
 }
+
+# iPhone, real screens: open the first stealable creature of TRAINER and steal it.
+iraid() {
+  local at m; m=$(mark $ILOG)
+  itap "Look for $1" >/dev/null 2>&1
+  for _ in 1 2 3; do
+    at=$($P/ios.sh tree | grep "Button '$1's level" | grep -oE '@[-0-9]+,[0-9]+' | tr -d @ | awk -F, '$1>40&&$1<353' | tail -1)
+    [ -n "$at" ] && break
+    $P/ios.sh swipe 60 400 300 400 0.3 >/dev/null; sleep 0.6
+  done
+  $P/ios.sh tap "${at%,*}" "${at#*,}" >/dev/null; sleep 0.7
+  itap Steal && seen $ILOG "hunt [0-9a-f]{16} |toast" 25 "$m"
+}
+# iPhone: hit until the foe is weak, then throw snares.
+ifight() {
+  local m hp max; m=$(mark $ILOG)
+  for _ in $(seq 25); do
+    seen $ILOG "hunt ended" 0.1 "$m" 2>/dev/null && return 0
+    local i; i=$($P/ios.sh tree | grep -oE "StaticText '[0-9]+/[0-9]+' @[0-9]+" | awk -F@ '$2>250' | head -1 | grep -oE "[0-9]+/[0-9]+")
+    hp=${i%/*}; max=${i#*/}
+    if [ -n "$hp" ] && ((hp * 2 < max)); then $P/ios.sh tap 196 790 >/dev/null; else $P/ios.sh tap 291 656 >/dev/null; fi
+    seen $ILOG "hunt ended" 2 "$m" 2>/dev/null && return 0
+  done
+  return 1
+}

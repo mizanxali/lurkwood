@@ -33,6 +33,8 @@ export interface Mesh {
   stop(): Promise<void>;
   request(to: string, method: string, body: unknown, timeoutMs: number): Promise<Answer>;
   send(to: string, body: unknown, how?: Urgency): Promise<void>;
+  /** Drops every link and makes them again. */
+  relink(): Promise<void>;
   sign(text: string): Promise<{ key: string; sig: string }>;
   /** Did the owner of `address` sign this text with this key? */
   verify(address: string, text: string, key: string, sig: string): Promise<boolean>;

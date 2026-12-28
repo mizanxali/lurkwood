@@ -165,6 +165,13 @@ export class SdkMesh implements Mesh {
     await this.live.sendMessage(base);
   }
 
+  async relink() {
+    log('relinking');
+    await this.live.disableTransport('ble');
+    await new Promise<void>(r => setTimeout(r, 800));
+    await this.live.enableTransport('ble');
+  }
+
   async sign(text: string) {
     return { key: this.key, sig: toBase64(await this.live.signData(ascii(text))) };
   }

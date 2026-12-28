@@ -116,6 +116,9 @@ export class GameStore implements MeshHandlers {
       (to, body) => this.mesh.send(to, body, 'now'),
       (address, caps, hops) => this.seen(address, caps, hops),
       () => this.clock(),
+      () => {
+        this.mesh.relink().catch(e => log('relink failed', String(e)));
+      },
     );
     const soft = <A extends unknown[], R>(f: (...a: A) => R, fallback: R) => (...a: A): R => {
       try {

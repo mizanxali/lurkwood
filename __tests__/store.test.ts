@@ -298,3 +298,18 @@ test('a phone whose timers are paused stays in sight of one that is looking', as
   await run(100);
   expect(a.store.view.battle).not.toBeNull();
 });
+
+test('a phone that is heard by nobody makes its links again, one that is heard does not', async () => {
+  const { air, a, b } = await pair();
+  await run(60_000);
+  const [ma, mb] = [air.phones.get(A)!, air.phones.get(B)!];
+  expect([ma.relinks, mb.relinks]).toEqual([0, 0]);
+  air.drop = (from, _to, what) => from === B && what === 'here';
+  await run(58_000);
+  expect([ma.relinks, mb.relinks]).toEqual([0, 1]);
+  air.drop = () => false;
+  await run(120_000);
+  expect([ma.relinks, mb.relinks]).toEqual([0, 1]);
+  expect(a.store.view.nearby).toHaveLength(1);
+  expect(b.store.view.nearby).toHaveLength(1);
+});

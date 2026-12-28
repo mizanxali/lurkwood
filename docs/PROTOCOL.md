@@ -12,10 +12,14 @@ is due. It is
 `ephemeral`: sealed, sent once, never acknowledged or resent.
 
 ```
-{ "k": "here", "c": caps, "o": [[address, caps, hops, age], ...] }
+{ "k": "here", "c": caps, "y": [tag, ...], "o": [[address, caps, hops, age], ...] }
 ```
 
-`c` is about the sender. `o` passes on up to six other trainers it hears from,
+`c` is about the sender. `y` lists the neighbours it hears itself, each by the last
+8 characters of the address. **A phone that keeps hearing a neighbour whose `y`
+leaves it out for 25 s restarts its Bluetooth**, because its side of that link is
+dead: after the other app restarts, an iPhone can go on hearing it while
+everything it sends is lost. `o` passes on up to six other trainers it hears from,
 with how many hops away from the sender they are and how many seconds ago they
 were heard. An entry past 3 hops or 35 s is dropped, so a trainer who left fades
 out. What `o` says is hearsay: anything that matters is asked of the trainer

@@ -406,6 +406,11 @@ export class LocalMesh {
     process.kill(process.pid, 'SIGKILL');
   }
 
+  /** The service has no way to drop one link, and a restart costs seconds. */
+  async relink() {
+    log('someone cannot hear us');
+  }
+
   async sign(text) {
     return { key: this.key, sig: await this.call('sign_data', { data: b64(text) }) };
   }
