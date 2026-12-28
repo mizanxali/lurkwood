@@ -3,6 +3,8 @@
 Pitched effects stay on notes shared by both themes (D, F, G, A, C and the
 major third for good news), so they sit on the music instead of against it.
 """
+from zlib import crc32
+
 import numpy as np
 
 from synth import Band, Mix, band, curve, fade, hz, midi, room, secs, tone
@@ -50,6 +52,15 @@ def coins(b):
 
 
 # blows -----------------------------------------------------------------------
+# The screen shows the blow the moment one of these starts, so the impact is in
+# the first few milliseconds and the element follows it. `cast` is the wind-up.
+
+def cast(b):
+    m = Mix(0.6)
+    m.add(b.swish(0.46, [(0, 420), (0.7, 1700), (1, 2300)], 0.45, 0.72, 0.8), 0, 0.8)
+    m.add(b.pluck('D4', 0.5, 0.8), 0.0, 0.4).add(b.pluck('A4', 0.5, 0.8), 0.07, 0.4)
+    return m.render(SMALL)
+
 
 def hit(b):
     m = Mix(0.42)
@@ -61,10 +72,10 @@ def hit(b):
 
 def hit_fire(b):
     m = Mix(0.85)
-    m.add(b.swish(0.55, [(0, 350), (0.25, 1500), (1, 380)], 1.3, 0.22, 0.9), 0, 0.9)
-    m.add(thump(b, 0.9, 95, 0.3), 0.07, 0.8)
-    m.add(b.crackle(0.55, 70, 0.7), 0.09, 0.8)
-    m.add(b.marimba('A3', 0.6, 0.8), 0.07, 0.4)
+    m.add(b.swish(0.55, [(0, 500), (0.12, 1600), (1, 380)], 1.3, 0.12, 0.9), 0, 0.9)
+    m.add(thump(b, 0.9, 95, 0.3), 0.004, 0.8)
+    m.add(b.crackle(0.55, 80, 0.7), 0.03, 0.8)
+    m.add(b.marimba('A3', 0.6, 0.8), 0.004, 0.4)
     return m.render(SMALL)
 
 
@@ -81,19 +92,19 @@ def hit_water(b):
 
 def hit_nature(b):
     m = Mix(0.7)
-    m.add(b.swish(0.16, [(0, 900), (1, 4200)], 0.5, 0.75, 0.7), 0, 0.7)
+    m.add(b.swish(0.2, [(0, 4200), (1, 1100)], 0.5, 0.08, 0.7), 0, 0.6)
     for i, f in enumerate((760, 1020, 640)):
-        m.add(b.block(f, 0.85 - 0.15 * i, 0.06), 0.13 + i * 0.045, 0.75, (-0.3, 0.3, 0)[i])
-    m.add(thump(b, 0.7, 140, 0.16), 0.13, 0.7)
-    m.add(b.pluck('D4', 0.8, 0.8, 0.8, 0.12), 0.132, 0.5)
-    m.add(band(b.crackle(0.4, 160, 0.6, 1800, 6000), 1200, 6500), 0.15, 0.6)
+        m.add(b.block(f, 0.85 - 0.15 * i, 0.06), 0.004 + i * 0.045, 0.75, (-0.3, 0.3, 0)[i])
+    m.add(thump(b, 0.7, 140, 0.16), 0.003, 0.7)
+    m.add(b.pluck('D4', 0.8, 0.8, 0.8, 0.12), 0.005, 0.5)
+    m.add(band(b.crackle(0.4, 160, 0.6, 1800, 6000), 1200, 6500), 0.03, 0.6)
     return m.render(SMALL)
 
 
 def hit_earth(b):
     m = Mix(1.0)
     m.add(b.drum(70, 1.0, 0.5, 0.5, 2.2), 0, 1.0)
-    m.add(b.block(210, 0.95, 0.14), 0.004, 0.9)
+    m.add(b.block(210, 0.95, 0.14), 0.004, 0.9).add(b.block(430, 0.9, 0.12), 0.004, 0.9)
     m.add(band(b.crackle(0.6, 60, 1.0, 250, 1100), 180, 2200), 0.03, 1.0)
     for i in range(6):
         t = 0.09 + 0.5 * (i / 6) ** 1.2 + b.rng.uniform(0, 0.03)
@@ -103,10 +114,10 @@ def hit_earth(b):
 
 def hit_wind(b):
     m = Mix(0.9)
-    m.add(b.swish(0.62, [(0, 500), (0.35, 1900), (0.6, 1300), (1, 700)], 0.16, 0.4, 0.8), 0, 0.6, -0.3)
-    m.add(b.swish(0.55, [(0, 380), (0.4, 900), (1, 420)], 0.9, 0.38, 0.9), 0.02, 0.8, 0.3)
+    m.add(b.swish(0.62, [(0, 900), (0.2, 1900), (0.5, 1200), (1, 600)], 0.16, 0.14, 0.8), 0, 0.6, -0.3)
+    m.add(b.swish(0.55, [(0, 500), (0.2, 1000), (1, 400)], 0.9, 0.12, 0.9), 0, 0.8, 0.3)
     m.add(b.flute([('A5', 0.12), ('D6', 0.2)], 1.0, 0.35, 0, breath=4), 0.08, 0.35)
-    m.add(thump(b, 0.65, 130, 0.18), 0.22, 0.7)
+    m.add(thump(b, 0.75, 130, 0.18), 0.003, 0.8)
     return m.render(HALL * 0.7)
 
 
@@ -127,9 +138,9 @@ def hit_lightning(b):
 
 def crit(b):
     m = Mix(1.0)
+    t = 0.003
     for i, p in enumerate('D5 F#5 A5 D6'.split()):
-        m.add(b.pluck(p, 0.6 + 0.1 * i, 0.8), i * 0.024, 0.5)
-    t = 0.1
+        m.add(b.pluck(p, 0.6 + 0.1 * i, 0.8), t + 0.03 + i * 0.03, 0.5)
     m.add(b.drum(92, 1.0, 0.42, 0.7, 2.6), t, 1.0)
     m.add(b.block(560, 1.0, 0.12), t, 0.9).add(b.block(1130, 0.7, 0.1), t + 0.004, 0.7)
     for p, v in (('D5', 0.8), ('A5', 0.7), ('F#6', 0.55)):
@@ -381,7 +392,7 @@ def met(b):
 
 # Where each sits against a full blow, in dB. Things you hear all day are softer.
 LEVELS = {
-    'press': -8, 'card': -5, 'denied': -4, 'coins': -3, 'hit': 0, 'hit_fire': 0, 'hit_water': 0,
+    'press': -8, 'card': -5, 'denied': -4, 'coins': -3, 'cast': -5, 'hit': 0, 'hit_fire': 0, 'hit_water': 0,
     'hit_nature': 0, 'hit_earth': 0, 'hit_wind': 0, 'hit_lightning': 0, 'crit': 1.5, 'miss': -4,
     'heal': -2, 'stat_up': -2, 'stat_down': -2, 'burn': -4, 'stun': -2, 'faint': -1, 'swap': -3,
     'snare_throw': -1, 'snare_shake': -2, 'snare_catch': 0, 'snare_break': 0, 'egg_wobble': -3,
@@ -389,5 +400,6 @@ LEVELS = {
 }
 
 
-def make(name, seed):
-    return globals()[name](Band(seed))
+def make(name):
+    # Seeded by name, so adding a sound never changes the others.
+    return globals()[name](Band(crc32(name.encode())))

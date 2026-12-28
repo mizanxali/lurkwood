@@ -79,9 +79,11 @@ def main(only):
     for name in ('victory', 'loss'):
         if wanted(name):
             save(name, trim(level(getattr(music, name)(), STING, punch)), 112000)
-    for i, (name, under) in enumerate(effects.LEVELS.items()):
+    for name, under in effects.LEVELS.items():
         if wanted(name):
-            save(name, trim(level(effects.make(name, 200 + i), FULL_BLOW + under, punch)), 96000)
+            x = level(effects.make(name), FULL_BLOW + under, punch)
+            # Two silent milliseconds, so a hard knock does not start mid-step.
+            save(name, trim(np.pad(x, ((0, 0), (SR // 500, 0)))), 96000)
     for species in voices.VOICES:
         for form in (1, 2, 3):
             name = f'voice_{species}_{form}'
