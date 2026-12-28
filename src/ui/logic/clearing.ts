@@ -27,6 +27,9 @@ export const BANDS: Record<Range, Band> = {
   far: { y: 0.53, size: 0.2, pan: 0.4, spots: [0.22, 0.7, 0.42, 0.9] },
 };
 
+/** Room for the level under a creature's feet. */
+const LABEL = 26;
+
 /** The near band is this many screens wide. */
 export const WORLD = 2.6;
 
@@ -74,6 +77,8 @@ const bandWidth = (range: Range, w: number) => w + (WORLD - 1) * w * BANDS[range
 
 export const layOut = (
   trainers: readonly NearbyTrainer[], spots: Spots, w: number, h: number,
+  /** Top of the buttons. Whoever would stand behind them stands higher. */
+  floor = h,
 ): Group[] => {
   const out: Group[] = [];
   // Far ones first, so near ones are drawn over them.
@@ -84,6 +89,8 @@ export const layOut = (
       if (!trainer) return;
       const n = trainer.creatures.length;
       const size = band.size * w;
+      const lift = Math.max(0, band.y * h + size * 0.13 + LABEL - floor);
+      const ground = band.y * h - lift;
       const gap = size * (n > 2 ? 0.66 : 0.78);
       const width = gap * Math.max(0, n - 1) + size * 0.8;
       const total = bandWidth(range, w);
@@ -92,12 +99,12 @@ export const layOut = (
         id: creature.id, creature,
         x: x + (k - (n - 1) / 2) * gap,
         // The middle one steps forward.
-        y: band.y * h + (n > 1 && k % 2 === 1 ? size * 0.13 : 0),
+        y: ground + (n > 1 && k % 2 === 1 ? size * 0.13 : 0),
         size,
         flip: k >= n / 2,
       }));
       standing.sort((a, b) => a.y - b.y);
-      out.push({ trainer, range, x, top: band.y * h - size * 0.84, width, standing });
+      out.push({ trainer, range, x, top: ground - size * 0.84, width, standing });
     });
   }
   return out;

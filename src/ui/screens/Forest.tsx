@@ -28,6 +28,9 @@ const markOf = (near: readonly NearbyTrainer[]) =>
     t.creatures.map(c => [c.id, c.species, c.level, c.rarity, c.starter, c.bubble, c.raided, c.revenge]),
   ]));
 
+/** Height of the row of buttons at the bottom. */
+const NAV = 76;
+
 /** Outlives the screen, so that a look into the den does not reshuffle the clearing. */
 const kept: { spots: Spots; pan: number | null } = { spots: noSpots(), pan: null };
 
@@ -41,7 +44,7 @@ export const Forest = () => {
   const mark = markOf(view.nearby);
   const groups = useMemo(() => {
     kept.spots = assign(kept.spots, view.nearby);
-    return layOut(view.nearby, kept.spots, w, h);
+    return layOut(view.nearby, kept.spots, w, h, h - NAV - Math.max(12, safe.bottom + 4));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mark, w, h]);
 
