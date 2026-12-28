@@ -6,7 +6,9 @@ Everything goes through the Offline Protocol SDK: BLE only, one `appLabel`
 ## Presence: direct messages, never stored
 
 Each phone sends `here` to every direct neighbour (`neighbor_discovered`) when
-the link comes up, within a second of a change, and every 10 s. It is
+the link comes up, on a change, and every 10 s. A phone whose game is not on
+screen has no running timers, so it also answers a `here` with its own when one
+is due. It is
 `ephemeral`: sealed, sent once, never acknowledged or resent.
 
 ```

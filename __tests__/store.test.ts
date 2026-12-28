@@ -287,3 +287,14 @@ test('starting over keeps the address and is seen again at once', async () => {
   expect(b.store.view.save!.me).toBe(B);
   expect(a.store.view.nearby[0].alias).toBe('Bea Two');
 });
+
+test('a phone whose timers are paused stays in sight of one that is looking', async () => {
+  const { a, b } = await pair();
+  // As a phone does when the game leaves the screen.
+  clearInterval((b.store as any).timer);
+  await run(120_000);
+  expect(a.store.view.nearby.map(t => t.alias)).toEqual(['Bea']);
+  a.store.actions.raid(B, target(b));
+  await run(100);
+  expect(a.store.view.battle).not.toBeNull();
+});

@@ -739,6 +739,7 @@ export class GameStore implements MeshHandlers {
     switch (m.k) {
       case 'here':
         this.presence.hear(from, this.view.save.me, m);
+        this.presence.woken();
         break;
       case 'give':
         this.locked(() => this.onGive(from, m.c)).catch(e => log('give', String(e)));

@@ -63,6 +63,7 @@ export class Presence {
   tell(caps: Caps, mark: string) {
     this.caps = caps;
     this.mark = mark;
+    this.pulse();
   }
 
   /** Stops speaking until the next `tell`. The links stay. */
@@ -115,5 +116,14 @@ export class Presence {
       this.heard.set(who, { caps, hops: h, at });
       this.seen(who, caps, h);
     }
+  }
+
+  /**
+   * Call on anything that arrives. A phone in a pocket pauses its timers, and
+   * only an incoming message wakes it for a moment: that is when it can say it
+   * is still here, and stay in the forest of whoever is looking.
+   */
+  woken() {
+    this.pulse();
   }
 }
