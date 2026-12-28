@@ -15,6 +15,8 @@ import { Btn, Tap } from '../kit/Btn';
 import { Popup } from '../kit/Sheet';
 import { Txt } from '../kit/Txt';
 import { C } from '../theme';
+import { useLesson } from '../lesson';
+import { HowTo } from './HowTo';
 import { Evolution } from './Moments';
 
 /** Everything that may interrupt, whatever screen is underneath. */
@@ -23,11 +25,13 @@ export const Overlays = () => {
   const { alert, invite, toast, busy, battle } = view;
   const [grown, next] = useGrown();
   const alarm = !!alert && !battle;
+  const lesson = useLesson(view.save?.createdAt);
   useEffect(() => {
     if (alarm) playSfx('raid_alert');
   }, [alarm]);
   return (
     <>
+      {lesson && !battle && !grown && <HowTo />}
       {grown && !battle && <Evolution key={grown.c.id} c={grown.c} was={grown.was} onClose={next} />}
       {alert && !battle && (
         <Popup

@@ -12,6 +12,7 @@ import { Popup } from '../kit/Sheet';
 import { Chunky, Txt } from '../kit/Txt';
 import { ago } from '../logic/format';
 import { changeMuted, useMuted } from '../hush';
+import { askLesson } from '../lesson';
 import { back } from '../nav';
 import { C } from '../theme';
 import { Berries } from './Den';
@@ -101,6 +102,7 @@ export const Journal = () => {
           ))}
         </Board>
 
+        <Btn label="How to play" icon="paw" hue="gold" onPress={askLesson} />
         <Btn label={muted ? 'Sound is off' : 'Sound is on'} icon={muted ? 'moon' : 'bell'} hue={muted ? 'wood' : 'green'} onPress={() => changeMuted(!muted)} />
         <Btn label="Start all over" hue="red" onPress={() => setSure(true)} />
       </Screen>
