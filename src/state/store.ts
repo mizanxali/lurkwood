@@ -32,7 +32,7 @@ export interface Vault {
 const LOOK_EVERY = 8_000;
 const FORGET_AFTER = 45_000;
 /** A relayed answer over Bluetooth takes about 5 s at worst. */
-const ANSWER_WAIT = 8_000;
+const ANSWER_WAIT = 7_000;
 const CLAIM_EVERY = 5_000;
 const LIVE_WAIT = 12_000;
 const RESEND_AFTER = 20_000;
@@ -426,7 +426,7 @@ export class GameStore implements MeshHandlers {
    * A request that rides out what a real radio does: no answer, or no secure
    * session yet. Both raid requests are safe to repeat.
    */
-  private async ask<T>(to: string, method: string, body: unknown, silences = 2): Promise<T> {
+  private async ask<T>(to: string, method: string, body: unknown, silences = 3): Promise<T> {
     let last: unknown = new GameError('silent', 'They slipped out of reach.');
     // A stranger answers at once that there is no session yet, so those tries are cheap.
     for (let silent = 0, i = 0; silent < silences && i < 6 && !this.stopped; i++) {
