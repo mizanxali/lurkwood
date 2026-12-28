@@ -81,7 +81,7 @@ export const Forest = () => {
   const at = useMemo(() => groups.map(g => ({ x: g.x, pan: BANDS[g.range].pan })), [groups]);
   useAnimatedReaction(() => lookTo(at, pan.value, w), (now, was) => {
     if (now !== was) scheduleOnRN(setSign, now);
-  }, [at, w]);
+  });
 
   const trainer = picked && view.nearby.find(t => t.address === picked.who);
   const wild = trainer?.creatures.find(c => c.id === picked?.id);

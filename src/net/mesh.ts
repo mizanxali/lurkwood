@@ -31,8 +31,6 @@ export interface Mesh {
   /** Joins the mesh and resolves to this phone's address. */
   start(handlers: MeshHandlers): Promise<string>;
   stop(): Promise<void>;
-  /** Forgets this phone's identity. */
-  wipe(): Promise<void>;
   request(to: string, method: string, body: unknown, timeoutMs: number): Promise<Answer>;
   send(to: string, body: unknown, how?: Urgency): Promise<void>;
   sign(text: string): Promise<{ key: string; sig: string }>;

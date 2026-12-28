@@ -105,6 +105,6 @@ export interface GameActions {
   answerInvite(yes: boolean): void;
   clearToast(): void;
   retryMesh(): Promise<void>;
-  /** Wipes the save and the mesh identity. */
+  /** Wipes the save. The phone keeps its mesh address. */
   reset(): Promise<void>;
 }

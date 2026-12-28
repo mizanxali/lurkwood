@@ -46,9 +46,6 @@ export class FakeMesh implements Mesh {
   async stop() {
     this.handlers = null;
   }
-  async wipe() {
-    this.handlers = null;
-  }
   async request(to: string, method: string, body: unknown, timeoutMs: number): Promise<Answer> {
     const p = this.air.phones.get(to);
     if (!p?.handlers || this.air.drop(this.address, to, method)) throw new NoAnswer(method);

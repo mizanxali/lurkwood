@@ -89,6 +89,8 @@ export class GameStore implements MeshHandlers {
    * disk, and one sent from memory alone would exist twice after a power cut.
    */
   private givenUp = new Set<string>();
+  /** This phone's mesh address, once known. It outlives a reset. */
+  private address = '';
   private writes: Promise<void> = Promise.resolve();
   private gate: Promise<unknown> = Promise.resolve();
   private toastId = 0;
@@ -241,6 +243,7 @@ export class GameStore implements MeshHandlers {
     let mesh: MeshStatus = 'on';
     try {
       const me = await this.mesh.start(this);
+      this.address = me;
       const s = this.view.save;
       if (s && s.me !== me) await this.commit({ ...s, me });
     } catch (e) {
@@ -255,7 +258,7 @@ export class GameStore implements MeshHandlers {
 
   private async begin(alias: string, starter: SpeciesId) {
     const now = this.clock();
-    const save = newSave(text(alias, 16) || 'Stranger', '', starter, now, this.rng());
+    const save = newSave(text(alias, 16) || 'Stranger', this.address, starter, now, this.rng());
     await this.commit(save);
     await this.joinMesh();
     // Creatures born before the address was known.
@@ -265,24 +268,24 @@ export class GameStore implements MeshHandlers {
     }
   }
 
+  /**
+   * Forgets the game, not the phone: the mesh keeps running under the same
+   * address. A new address over a link that is still up leaves neighbours bound
+   * to the old one, and would let a thief reset to escape a cooldown.
+   */
   private async reset() {
-    this.set({ busy: 'Leaving the forest...' });
-    try {
-      await this.mesh.wipe();
-    } catch (e) {
-      log('wipe failed', String(e));
-    }
+    this.presence.hush();
     await this.writes;
     await this.vault.clear();
     this.seenBy.clear();
     this.sentAt.clear();
-    this.presence.clear();
+    this.givenUp.clear();
+    this.early.clear();
     this.live = false;
     this.defending = null;
     this.duel = null;
-    this.set({
-      save: null, mesh: 'off', nearby: [], battle: null, alert: null, invite: null, busy: null, toast: null,
-    });
+    this.pendingInvite = null;
+    this.set({ save: null, nearby: [], battle: null, alert: null, invite: null, busy: null, toast: null });
   }
 
   /** Once a second: timers, looking round, forgetting who left. */

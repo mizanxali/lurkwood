@@ -65,10 +65,10 @@ export class Presence {
     this.mark = mark;
   }
 
-  clear() {
-    this.links.clear();
-    this.heard.clear();
+  /** Stops speaking until the next `tell`. The links stay. */
+  hush() {
     this.caps = null;
+    for (const link of this.links.values()) link.told = '';
   }
 
   /** Call about once a second. */

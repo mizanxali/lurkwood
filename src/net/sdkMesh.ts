@@ -137,14 +137,6 @@ export class SdkMesh implements Mesh {
     await p.destroy();
   }
 
-  async wipe() {
-    const p = this.protocol ?? new OfflineProtocol(config);
-    this.protocol = null;
-    await p.stop().catch(() => {});
-    await p.destroy().catch(() => {});
-    await p.wipePersistedState(APP_LABEL, PROFILE);
-  }
-
   async request(to: string, method: string, body: unknown, timeoutMs: number): Promise<Answer> {
     const id = await this.services.sendServiceRequest(to, SERVICE, method, JSON.stringify(body));
     return new Promise((resolve, reject) => {

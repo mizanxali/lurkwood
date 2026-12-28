@@ -274,3 +274,16 @@ test('a creature is not confirmed while the disk refuses to store it', async () 
   settled(x, x.id);
   expect(JSON.parse(x.a.vault.data!).creatures.some((c: any) => c.id === x.id)).toBe(true);
 });
+
+test('starting over keeps the address and is seen again at once', async () => {
+  const { a, b } = await pair();
+  await b.store.actions.reset();
+  expect(b.store.view.save).toBeNull();
+  expect(b.vault.data).toBeNull();
+  await run(40_000);
+  expect(a.store.view.nearby).toHaveLength(0);
+  b.store.actions.begin('Bea Two', 'axolotl');
+  await run(5000);
+  expect(b.store.view.save!.me).toBe(B);
+  expect(a.store.view.nearby[0].alias).toBe('Bea Two');
+});
