@@ -1,4 +1,4 @@
-import { replay, startBattle, type BattleState, type LoggedRound } from './battle';
+import { other, replay, startBattle, type BattleState, type LoggedRound, type Side } from './battle';
 import { CHAIN_KEEP, nameOf, withLoyalty, type Creature, type Link } from './creature';
 import { RELIC_IDS } from './relics';
 import type { Rng } from './rng';
@@ -334,6 +334,7 @@ export const acceptCreature = (s: Save, c: Creature, now: number): Save => {
       heat: Math.min(MAX_HEAT, s.heat + (back ? 0 : tuning.heatPerSteal)),
       heatAt: s.heat > 0 ? s.heatAt : now,
       steals: s.steals + 1,
+      robbed: { ...s.robbed, [link.from]: now },
       trainerXp: s.trainerXp + 30,
     },
     now, back ? 'back' : 'stole',
@@ -341,13 +342,15 @@ export const acceptCreature = (s: Save, c: Creature, now: number): Save => {
   );
 };
 
-/** A sparring bout against a shadow: XP, nothing at stake, no one needed. */
-export const finishSpar = (s: Save, end: BattleState, now: number): { save: Save; spoils: Spoils } => {
-  const good = end.ending === 'won';
-  const foe = Math.max(...end.teams[1].map(f => f.c.level));
+/** A bout with nothing at stake, against a shadow or a friend. */
+export const finishSpar = (
+  s: Save, end: BattleState, side: Side, now: number,
+): { save: Save; spoils: Spoils } => {
+  const good = end.ending === (side === 0 ? 'won' : 'lost');
+  const foe = Math.max(...end.teams[other(side)].map(f => f.c.level));
   const xp = good ? 8 + foe * 4 : 3;
   let next = s;
-  end.teams[0].forEach(f => {
+  end.teams[side].forEach(f => {
     if (f.fought) next = mapCreature(award(next, f.c.id, xp, now), f.c.id, c => withLoyalty(c, 2));
   });
   const berries = good ? 6 : 1;

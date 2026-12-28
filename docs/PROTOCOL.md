@@ -58,17 +58,21 @@ sender's address, and that the signature covers `linkText`. It writes the
 creature to disk, then answers `got`. It answers `got` again for one it already
 has. The giver sends `give` again whenever it meets the receiver, until `got`.
 
-## Live defence: direct messages, `ephemeral`
+## Live defence: direct messages
 
 | `k` | Fields | Meaning |
 |---|---|---|
 | `live` | `raid` | The owner opened the app and is defending |
-| `turn` | `raid`, `n`: round, `a`: the thief's move, `hash` | The thief played round n |
-| `move` | `raid`, `n`, `a` | The owner's choice for round n |
+| `turn` | `raid`, `log` | Every round played so far. The fight waits at the next one |
+| `move` | `raid`, `n`, `a` | The owner's choice for round `n`, counting from 1 |
 
-Once `live` arrives, the thief waits up to 12 s each round for `move`. With none
-it uses instinct, exactly as if nobody were there. The log marks a round the
-owner chose with `d`.
+The thief answers `live` with `turn`, and sends `turn` again after every round,
+the last one included. `turn` carries the whole log, so a lost one does no harm.
+It never carries the thief's next move. Once both have chosen, the thief's phone
+plays the round. It waits up to 12 s for `move`; with none it uses instinct,
+exactly as if nobody were there. The log marks a round the owner chose with `d`.
+
+Sent `ephemeral` when there is a direct link, as an ordinary message otherwise.
 
 ## Friendly duels: direct messages
 

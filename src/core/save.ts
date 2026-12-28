@@ -96,6 +96,8 @@ export interface Save {
   relics: string[];
   /** Last successful theft from here, and last attempt, per thief. */
   robbedBy: Record<string, number>;
+  /** When this player last stole from each trainer. For display only. */
+  robbed: Record<string, number>;
   triedBy: Record<string, number>;
   hosted: HostedRaid | null;
   outgoing: Outgoing[];
@@ -137,7 +139,7 @@ export const newSave = (
     bubbles: {}, mercyUntil: 0,
     eggs: [{ id: rng.hex(12), from: '', hatchAt: now + tuning.hatchMs }],
     met: {}, relics: [rng.pick(RELIC_IDS)],
-    robbedBy: {}, triedBy: {}, hosted: null, outgoing: [], hunt: null, accepted: {},
+    robbedBy: {}, robbed: {}, triedBy: {}, hosted: null, outgoing: [], hunt: null, accepted: {},
     grudges: [], journal: [], roamAt: now, steals: 0, defends: 0,
   };
 };

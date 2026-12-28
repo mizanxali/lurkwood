@@ -1,4 +1,4 @@
 module.exports = {
   preset: '@react-native/jest-preset',
-  testPathIgnorePatterns: ['/node_modules/', '/vendor/'],
+  testPathIgnorePatterns: ['/__tests__/support/', '/node_modules/', '/vendor/'],
 };
