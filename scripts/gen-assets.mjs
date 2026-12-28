@@ -3,7 +3,8 @@
 // static requires. Run it again whenever art is added: node scripts/gen-assets.mjs
 //
 // It also makes a small idle-only copy of every sprite sheet, for the forest.
-// A full sheet takes 19 MB once decoded, and the forest shows up to fifteen.
+// A full sheet takes 19 MB once decoded, a small one 5, and the forest can
+// show fifteen.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
@@ -52,11 +53,11 @@ const shrink = () => {
   }
   for (const [name, src] of Object.entries(sprites)) {
     const dst = join(smallDir, `${name}.webp`);
-    if (existsSync(dst) && statSync(dst).mtimeMs >= statSync(src).mtimeMs) continue;
+    if (existsSync(dst) && statSync(dst).mtimeMs >= statSync(src).mtimeMs && !args.includes('--force')) continue;
     try {
       // The first two rows hold the idle loop.
       execFileSync('magick', [
-        src, '-crop', '2688x896+0+0', '+repage', '-filter', 'Lanczos', '-resize', '1344x448!',
+        src, '-crop', '2688x896+0+0', '+repage', '-filter', 'Lanczos', '-resize', '1920x640!',
         '-quality', '88', dst,
       ]);
     } catch (e) {
