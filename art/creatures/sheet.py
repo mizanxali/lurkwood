@@ -5,6 +5,7 @@ Runs outside Blender: needs numpy, scipy and pillow, and cwebp on the path.
   python art/creatures/sheet.py look  <raw dir> <id> <form> <png>   quick preview
   python art/creatures/sheet.py sheet <raw dir> <id> <form>         final files
   python art/creatures/sheet.py check [<id> <form>]                 verify against ART.md
+  python art/creatures/sheet.py faces  <png>                        all portraits together
   python art/creatures/sheet.py lineup <png>                        all forms together
 """
 import os
@@ -176,6 +177,14 @@ def contact(cid, form, path):
     b.convert('RGB').resize((1680, 1120), Image.LANCZOS).save(path)
 
 
+def faces(path):
+    im = bg((256 * 6, 256 * 3))
+    for c, cid in enumerate(IDS):
+        for r in range(3):
+            im.alpha_composite(Image.open(f'{ROOT}/assets/portraits/{cid}-{r + 1}.webp').convert('RGBA'), (c * 256, r * 256))
+    im.convert('RGB').save(path)
+
+
 def lineup(path):
     im = bg((FRAME * 6, FRAME * 3))
     px = np.linspace(0, 1, im.size[1])[:, None, None]
@@ -201,5 +210,7 @@ if __name__ == '__main__':
     elif cmd == 'check':
         todo = [tuple(a)] if a else [(c, f) for c in IDS for f in (1, 2, 3)]
         sys.exit(not all([check(*x) for x in todo]))
+    elif cmd == 'faces':
+        faces(*a)
     elif cmd == 'lineup':
         lineup(*a)
