@@ -285,7 +285,7 @@ export class FakeGame {
       creatures: [
         { ...s.creatures[0], level: 9, xp: 60, training: { ea: 3, spd: 1 }, relic: 'moon-shard' },
         wild('owl', 8, 'epic', {
-          loyalty: 34, bornTo: 'fake:zed', thefts: 2,
+          loyalty: 34, bornTo: 'fake:zed', thefts: 2, bornAt: now - 26 * 3600_000,
           chain: [link('fake:zed', 'Zed', 'fake:wren', now - 3 * 3600_000, 1), link('fake:wren', 'Wren', me, now - 25 * 60_000, 2)],
         }),
         wild('mole', 7, 'rare'),

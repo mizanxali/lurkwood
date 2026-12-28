@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useSyncExternalStore } from 'react';
-import { LogBox, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Dimensions, LogBox, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { GameContext } from '../state/context';
 import { FakeGame, type Scene } from './fake/store';
 import { go } from './nav';
@@ -12,7 +12,15 @@ const game = new FakeGame();
 game.show('rich');
 
 // Lets a script drive the preview: `lurk.game.show('raid')`.
-(globalThis as Record<string, unknown>).lurk = { game, go };
+(globalThis as Record<string, unknown>).lurk = {
+  game,
+  go,
+  /** Lays the game out as a phone of another size would: `lurk.size(360, 780)`. */
+  size: (width: number, height: number) => {
+    const { window, screen } = { window: Dimensions.get('window'), screen: Dimensions.get('screen') };
+    Dimensions.set({ window: { ...window, width, height }, screen });
+  },
+};
 
 const SCENES: Scene[] = [
   'forest', 'empty', 'raid', 'late', 'defence', 'alert', 'spar', 'duel', 'invite', 'evolve', 'egg',
@@ -24,9 +32,10 @@ export default function Preview() {
   const view = useSyncExternalStore(game.subscribe, game.getView);
   const value = useMemo(() => ({ view, actions: game.actions }), [view]);
   const [open, setOpen] = useState(false);
+  const { width, height } = useWindowDimensions();
   return (
     <GameContext.Provider value={value}>
-      <Root />
+      <View style={{ width, height }}><Root /></View>
       <View style={styles.dock} pointerEvents="box-none">
         <Pressable style={styles.knob} onPress={() => setOpen(o => !o)} accessibilityLabel="Preview menu"><Text style={styles.dots}>:</Text></Pressable>
         {open && (
