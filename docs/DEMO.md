@@ -16,7 +16,8 @@ Phones that both start cold meet in about ten seconds.
 
 ## Five minutes
 
-1. **Start.** Name, first Snatchling. It can never be stolen; the others can.
+1. **Start.** Name, first Snatchling. It can never be stolen; the others can. Six
+   cards explain the game; Journal, How to play brings them back.
 2. **The forest.** The other person's Snatchlings stand in your clearing. No
    server, no internet: that phone is telling yours.
 3. **Steal.** Pick one without a crown. Hit it until its health is low, then
