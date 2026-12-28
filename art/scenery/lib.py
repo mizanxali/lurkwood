@@ -35,6 +35,7 @@ def reset(w, h, width_units, tilt=0.0, center=(0, 0), transparent=True, sun=(38,
     """Empty scene with an orthographic camera seeing `width_units` across."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     MATS.clear()
+    COUNT[0] = 0
     s = bpy.context.scene
     s.render.engine = 'BLENDER_EEVEE'
     s.eevee.taa_render_samples = samples
@@ -94,6 +95,7 @@ def render(name):
 # ---------------------------------------------------------------- materials
 
 MATS = {}
+COUNT = [0]
 
 
 class N:
@@ -156,14 +158,15 @@ class N:
         x.inputs['Roughness'].default_value = rough
         if rnd:
             oi = self.n('ShaderNodeObjectInfo')
-            self.l(self.math('MULTIPLY', oi.outputs['Random'], 20), x.inputs['W'])
+            # the pass index, not Random: a tiled copy must carry the same brush marks
+            self.l(self.math('MULTIPLY', oi.outputs['Object Index'], 1.37), x.inputs['W'])
         return next(o for o in x.outputs if o.type == 'VALUE')
 
 
 def paint(dark, mid, light, rim='#ffe2a0', rim_amt=.5, brush=.16, bscale=2.2, t1=.30, t2=.66, w=.07,
           stretch=(1, 1, 1), streak=None, streak_amt=.35, streak_scale=3, streak_stretch=(1, 1, .12),
           spots=None, gloss=0.0, gloss_size=.955, glow=None, glow_amt=0.0, grad=None, alpha=None,
-          key=None, vcol=False):
+          key=None, vcol=False, moss=None):
     """Hand-painted toon material: three tones with brushy edges, a warm rim from
     the light side, optional streaks (grain), spots, a hard gloss mark and glow.
 
@@ -171,7 +174,7 @@ def paint(dark, mid, light, rim='#ffe2a0', rim_amt=.5, brush=.16, bscale=2.2, t1
     vcol: multiply by the 'tint' colour attribute.
     """
     k = key or repr((dark, mid, light, rim, rim_amt, brush, bscale, t1, t2, w, stretch, streak, streak_amt,
-                     streak_scale, streak_stretch, spots, gloss, gloss_size, glow, glow_amt, grad, alpha, vcol))
+                     streak_scale, streak_stretch, spots, gloss, gloss_size, glow, glow_amt, grad, alpha, vcol, moss))
     if k in MATS:
         return MATS[k]
     m = bpy.data.materials.new('paint')
@@ -196,6 +199,10 @@ def paint(dark, mid, light, rim='#ffe2a0', rim_amt=.5, brush=.16, bscale=2.2, t1
     if streak:
         s_ = g.noise(streak_scale, 3, stretch=streak_stretch, rough=.6)
         c = g.mix(g.math('MULTIPLY', g.smooth(s_, .52, .60), streak_amt), c, streak)
+    if moss:  # (dark, light, scale, threshold): moss creeping over the lit side
+        s_ = g.noise(moss[2], 4, rough=.65)
+        f = g.smooth(g.math('ADD', s_, g.math('MULTIPLY', g.math('SUBTRACT', bw.outputs[0], .5), .10)), moss[3], moss[3] + .03)
+        c = g.mix(f, c, g.mix(g.smooth(lit, .38, .55), moss[0], moss[1]))
     if spots:
         vo = g.n('ShaderNodeTexVoronoi', feature='F1')
         tc = g.n('ShaderNodeTexCoord')
@@ -289,6 +296,8 @@ def add(name, verts, faces, mat=None, smooth=True, tint=None):
     bpy.context.scene.collection.objects.link(o)
     if mat:
         me.materials.append(mat)
+    COUNT[0] += 1
+    o.pass_index = COUNT[0] % 997
     return o
 
 
@@ -311,7 +320,7 @@ def catmull(pts, n=12, closed=False):
     return np.array(out)
 
 
-def tube_mesh(path, radius, seg=12, closed=False, bump=None):
+def tube_mesh(path, radius, seg=12, closed=False, bump=None, cap=.5):
     """Tube along a dense path. radius: number or per-point array. bump(i, ang) scales it."""
     P = np.array(path, float)
     n = len(P)
@@ -350,7 +359,7 @@ def tube_mesh(path, radius, seg=12, closed=False, bump=None):
             l = (j + 1) % seg
             fs.append((i * seg + j, i * seg + l, k * seg + l, k * seg + j))
     if not closed:
-        vs += [P[0] - T[0] * R[0] * .5, P[-1] + T[-1] * R[-1] * .5]
+        vs += [P[0] - T[0] * R[0] * cap, P[-1] + T[-1] * R[-1] * cap]
         a, b = len(vs) - 2, len(vs) - 1
         for j in range(seg):
             l = (j + 1) % seg
@@ -359,8 +368,8 @@ def tube_mesh(path, radius, seg=12, closed=False, bump=None):
     return vs, fs
 
 
-def tube(path, radius, mat, seg=12, closed=False, bump=None, name='tube'):
-    v, f = tube_mesh(path, radius, seg, closed, bump)
+def tube(path, radius, mat, seg=12, closed=False, bump=None, name='tube', cap=.5):
+    v, f = tube_mesh(path, radius, seg, closed, bump, cap)
     return add(name, v, f, mat)
 
 

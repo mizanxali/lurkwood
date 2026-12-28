@@ -184,6 +184,8 @@ def strokes(a, sizes=((26, 9), (14, 5), (8, 3)), density=1.0, seed=0, jitter=.03
     theta = .5 * np.arctan2(2 * J[1], J[0] - J[2]) + np.pi / 2
     coh = np.sqrt((J[0] - J[2]) ** 2 + 4 * J[1] ** 2) / (J[0] + J[2] + 1e-7)
     base = angle if angle is not None else -.5
+    coh = coh * ss(blur(np.sqrt(gx * gx + gy * gy), 6, wrap), .004, .012)
+    spread = 2.4 if angle is None else .7
     nz = fbm(h, w, 160, seed + 5, 2)
     for li, (L, W) in enumerate(sizes):
         ref = blur(a, W * .45, wrap)
@@ -199,7 +201,7 @@ def strokes(a, sizes=((26, 9), (14, 5), (8, 3)), density=1.0, seed=0, jitter=.03
             c = ref[y, x]
             if c[3] < .02 and canvas[y, x, 3] < .02:
                 continue
-            t = theta[y, x] if coh[y, x] > .25 else base + (nz[y, x] - .5) * 2.4
+            t = theta[y, x] if coh[y, x] > .25 else base + (nz[y, x] - .5) * spread + r.normal(0, .12)
             s = st[int(round((t % np.pi) / np.pi * 24)) % 24][r.integers(3)]
             m = s.shape[0] // 2
             y0, y1 = max(0, y - m), min(h, y + m + 1)
