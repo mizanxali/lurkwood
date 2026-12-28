@@ -827,7 +827,7 @@ export class GameStore implements MeshHandlers {
   private lightTeam = () => teamOf(this.fresh()).map(c => ({ ...c, chain: [] }));
 
   private async challenge(trainer: string) {
-    if (this.duel || this.view.battle) return;
+    if (this.duel || this.view.battle) return this.toast('One fight at a time.', 'bad');
     try {
       const rng = this.rng();
       const duel: Duel = {
@@ -836,20 +836,18 @@ export class GameStore implements MeshHandlers {
         heardAt: this.clock(),
       };
       this.duel = duel;
-      this.set({ busy: `Waiting for ${duel.foeAlias}...` });
       await this.mesh.send(trainer, {
         k: 'duel?', id: duel.id, alias: this.view.save!.alias, team: duel.myTeam, half: duel.half,
       });
+      this.toast(`You challenged ${duel.foeAlias}. Give them a moment.`);
       setTimeout(() => {
         if (this.duel === duel && !duel.setup) {
           this.duel = null;
-          this.set({ busy: null });
           this.toast('No answer. Maybe they are scared.');
         }
       }, 40_000);
     } catch (e) {
       this.duel = null;
-      this.set({ busy: null });
       this.complain(e);
     }
   }
@@ -893,7 +891,12 @@ export class GameStore implements MeshHandlers {
     if (!d || d.id !== m.id || d.foe !== from) return;
     d.heardAt = this.clock();
     if (m.k === 'duel!' && !d.setup) {
-      this.set({ busy: null });
+      if (this.view.battle || this.view.busy) {
+        // They took so long that we are in another fight.
+        this.duel = null;
+        if (m.ok) this.mesh.send(from, { k: 'dq', id: d.id }).catch(() => {});
+        return;
+      }
       if (!m.ok || !team(m.team) || typeof m.half !== 'string') {
         this.duel = null;
         this.toast(`${d.foeAlias} would rather not.`);

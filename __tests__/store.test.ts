@@ -313,3 +313,15 @@ test('a phone that is heard by nobody makes its links again, one that is heard d
   expect(a.store.view.nearby).toHaveLength(1);
   expect(b.store.view.nearby).toHaveLength(1);
 });
+
+test('a challenge does not hold the player up, and a late yes to it is called off', async () => {
+  const { a, b } = await pair();
+  a.store.actions.challenge(B);
+  await run(20);
+  expect(a.store.view.busy).toBeNull();
+  a.store.actions.spar();
+  b.store.actions.answerInvite(true);
+  await run(20);
+  expect(a.store.view.battle!.kind).toBe('spar');
+  expect(b.store.view.battle).toBeNull();
+});
