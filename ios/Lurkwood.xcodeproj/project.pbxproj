@@ -9,29 +9,30 @@
 /* Begin PBXBuildFile section */
 		0C80B921A6F3F58F76C31292 /* libPods-Lurkwood.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 5DCACB8F33CDC322A6C60F78 /* libPods-Lurkwood.a */; };
 		13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB51A68108700A75B9A /* Images.xcassets */; };
+		22221C0948443885A7A471AB /* AlegreyaSans-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 8F0ADFA1D693807E30B09D44 /* AlegreyaSans-Medium.ttf */; };
 		761780ED2CA45674006654EE /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761780EC2CA45674006654EE /* AppDelegate.swift */; };
 		761780EF2CA45674006654EF /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761780EE2CA45674006654EF /* SceneDelegate.swift */; };
-		7F600C0EFD93ABE1532318AC /* AlegreyaSans-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 0B14188DBA152EF78D2D711A /* AlegreyaSans-ExtraBold.ttf */; };
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
-		91B1B6D1B4B348ABE0005C7B /* AlegreyaSans-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 5789BBBB5870FF4ED92A09D0 /* AlegreyaSans-Medium.ttf */; };
-		B3A70D6413F25F8BA0DF046B /* Skranji-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 526B3653FCEB29E4ACCC0188 /* Skranji-Bold.ttf */; };
+		B2E4D575D3F4B6BDC138B7A7 /* AlegreyaSans-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 2CE46142C3C3BFA386E3A552 /* AlegreyaSans-ExtraBold.ttf */; };
+		B35219FF491BF4246A899088 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */; };
+		CC2CCD31C016BA9D6BFCF09F /* Skranji-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F206B79FDDDD4D180096E8BE /* Skranji-Bold.ttf */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		0B14188DBA152EF78D2D711A /* AlegreyaSans-ExtraBold.ttf */ = {isa = PBXFileReference; includeInIndex = 1; name = "AlegreyaSans-ExtraBold.ttf"; path = "../assets/fonts/AlegreyaSans-ExtraBold.ttf"; sourceTree = "<group>"; };
 		13B07F961A680F5B00A75B9A /* Lurkwood.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Lurkwood.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		13B07FB51A68108700A75B9A /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Images.xcassets; path = Lurkwood/Images.xcassets; sourceTree = "<group>"; };
 		13B07FB61A68108700A75B9A /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = Info.plist; path = Lurkwood/Info.plist; sourceTree = "<group>"; };
 		13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = PrivacyInfo.xcprivacy; path = Lurkwood/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		2CE46142C3C3BFA386E3A552 /* AlegreyaSans-ExtraBold.ttf */ = {isa = PBXFileReference; includeInIndex = 1; name = "AlegreyaSans-ExtraBold.ttf"; path = "../assets/fonts/AlegreyaSans-ExtraBold.ttf"; sourceTree = "<group>"; };
 		3B4392A12AC88292D35C810B /* Pods-Lurkwood.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Lurkwood.debug.xcconfig"; path = "Target Support Files/Pods-Lurkwood/Pods-Lurkwood.debug.xcconfig"; sourceTree = "<group>"; };
-		526B3653FCEB29E4ACCC0188 /* Skranji-Bold.ttf */ = {isa = PBXFileReference; includeInIndex = 1; name = "Skranji-Bold.ttf"; path = "../assets/fonts/Skranji-Bold.ttf"; sourceTree = "<group>"; };
 		5709B34CF0A7D63546082F79 /* Pods-Lurkwood.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Lurkwood.release.xcconfig"; path = "Target Support Files/Pods-Lurkwood/Pods-Lurkwood.release.xcconfig"; sourceTree = "<group>"; };
-		5789BBBB5870FF4ED92A09D0 /* AlegreyaSans-Medium.ttf */ = {isa = PBXFileReference; includeInIndex = 1; name = "AlegreyaSans-Medium.ttf"; path = "../assets/fonts/AlegreyaSans-Medium.ttf"; sourceTree = "<group>"; };
 		5DCACB8F33CDC322A6C60F78 /* libPods-Lurkwood.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-Lurkwood.a"; sourceTree = BUILT_PRODUCTS_DIR; };
 		761780EC2CA45674006654EE /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = Lurkwood/AppDelegate.swift; sourceTree = "<group>"; };
 		761780EE2CA45674006654EF /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SceneDelegate.swift; path = Lurkwood/SceneDelegate.swift; sourceTree = "<group>"; };
 		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = Lurkwood/LaunchScreen.storyboard; sourceTree = "<group>"; };
+		8F0ADFA1D693807E30B09D44 /* AlegreyaSans-Medium.ttf */ = {isa = PBXFileReference; includeInIndex = 1; name = "AlegreyaSans-Medium.ttf"; path = "../assets/fonts/AlegreyaSans-Medium.ttf"; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
+		F206B79FDDDD4D180096E8BE /* Skranji-Bold.ttf */ = {isa = PBXFileReference; includeInIndex = 1; name = "Skranji-Bold.ttf"; path = "../assets/fonts/Skranji-Bold.ttf"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -68,6 +69,16 @@
 			name = Frameworks;
 			sourceTree = "<group>";
 		};
+		6D28CD2EF3B2A9C2289A4030 /* Fonts */ = {
+			isa = PBXGroup;
+			children = (
+				2CE46142C3C3BFA386E3A552 /* AlegreyaSans-ExtraBold.ttf */,
+				8F0ADFA1D693807E30B09D44 /* AlegreyaSans-Medium.ttf */,
+				F206B79FDDDD4D180096E8BE /* Skranji-Bold.ttf */,
+			);
+			name = Fonts;
+			sourceTree = "<group>";
+		};
 		832341AE1AAA6A7D00B99B32 /* Libraries */ = {
 			isa = PBXGroup;
 			children = (
@@ -83,7 +94,7 @@
 				83CBBA001A601CBA00E9B192 /* Products */,
 				2D16E6871FA4F8E400B85C8A /* Frameworks */,
 				BBD78D7AC51CEA395F1C20DB /* Pods */,
-				CBB89E28D6E48DCB91FACF08 /* Fonts */,
+				6D28CD2EF3B2A9C2289A4030 /* Fonts */,
 			);
 			indentWidth = 2;
 			sourceTree = "<group>";
@@ -105,16 +116,6 @@
 				5709B34CF0A7D63546082F79 /* Pods-Lurkwood.release.xcconfig */,
 			);
 			path = Pods;
-			sourceTree = "<group>";
-		};
-		CBB89E28D6E48DCB91FACF08 /* Fonts */ = {
-			isa = PBXGroup;
-			children = (
-				0B14188DBA152EF78D2D711A /* AlegreyaSans-ExtraBold.ttf */,
-				5789BBBB5870FF4ED92A09D0 /* AlegreyaSans-Medium.ttf */,
-				526B3653FCEB29E4ACCC0188 /* Skranji-Bold.ttf */,
-			);
-			name = Fonts;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -179,9 +180,10 @@
 			files = (
 				81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */,
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
-				7F600C0EFD93ABE1532318AC /* AlegreyaSans-ExtraBold.ttf in Resources */,
-				91B1B6D1B4B348ABE0005C7B /* AlegreyaSans-Medium.ttf in Resources */,
-				B3A70D6413F25F8BA0DF046B /* Skranji-Bold.ttf in Resources */,
+				B35219FF491BF4246A899088 /* PrivacyInfo.xcprivacy in Resources */,
+				B2E4D575D3F4B6BDC138B7A7 /* AlegreyaSans-ExtraBold.ttf in Resources */,
+				22221C0948443885A7A471AB /* AlegreyaSans-Medium.ttf in Resources */,
+				CC2CCD31C016BA9D6BFCF09F /* Skranji-Bold.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -398,6 +400,10 @@
 				);
 				MTL_ENABLE_DEBUG_INFO = YES;
 				ONLY_ACTIVE_ARCH = YES;
+				OTHER_CFLAGS = (
+					"$(inherited)",
+					"-DRCT_REMOVE_LEGACY_ARCH=1",
+				);
 				OTHER_CPLUSPLUSFLAGS = (
 					"$(OTHER_CFLAGS)",
 					"-DFOLLY_NO_CONFIG",
@@ -405,8 +411,13 @@
 					"-DFOLLY_USE_LIBCPP=1",
 					"-DFOLLY_CFG_NO_COROUTINES=1",
 					"-DFOLLY_HAVE_CLOCK_GETTIME=1",
+					"-DRCT_REMOVE_LEGACY_ARCH=1",
 				);
+				PODFILE_DIR = "$(SRCROOT)";
+				REACT_NATIVE_PATH = "${PODS_ROOT}/../../node_modules/react-native";
 				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) DEBUG";
+				USE_HERMES = true;
 			};
 			name = Debug;
 		};
@@ -463,6 +474,10 @@
 					"\"$(inherited)\"",
 				);
 				MTL_ENABLE_DEBUG_INFO = NO;
+				OTHER_CFLAGS = (
+					"$(inherited)",
+					"-DRCT_REMOVE_LEGACY_ARCH=1",
+				);
 				OTHER_CPLUSPLUSFLAGS = (
 					"$(OTHER_CFLAGS)",
 					"-DFOLLY_NO_CONFIG",
@@ -470,8 +485,12 @@
 					"-DFOLLY_USE_LIBCPP=1",
 					"-DFOLLY_CFG_NO_COROUTINES=1",
 					"-DFOLLY_HAVE_CLOCK_GETTIME=1",
+					"-DRCT_REMOVE_LEGACY_ARCH=1",
 				);
+				PODFILE_DIR = "$(SRCROOT)";
+				REACT_NATIVE_PATH = "${PODS_ROOT}/../../node_modules/react-native";
 				SDKROOT = iphoneos;
+				USE_HERMES = true;
 				VALIDATE_PRODUCT = YES;
 			};
 			name = Release;
