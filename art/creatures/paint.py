@@ -182,6 +182,18 @@ def mouth(kind='smirk', fangs=1, ink=INK, inside='#6e1f22', tongue='#e8697a', w=
             c.fill(c.poly(tri), tooth)
         c.fill(c.stroke(pts, wd), ink)
         c.fill(c.stroke(curve((-w - .1, .2), (-w, .27), (-w + .05, .38)), .05), ink)
+    elif kind == 'underbite':
+        pts = curve((-w, -.06), (-w * .5, .06), (0, .10), (w * .5, .06), (w, -.06))
+        wd = np.interp(np.linspace(0, 1, len(pts)), [0, .12, .88, 1], [.03, thick, thick, .03])
+        for x, h in ((-w * .60, .50), (-w * .12, .24), (w * .22, .24), (w * .60, .50)):
+            y = .05 - .1 * (x / w) ** 2
+            r = .15 if h > .3 else .11
+            tri = curve((x - r, y - .05), (x + .01, y + h), (x + r, y - .05), n=8)
+            c.fill(c.poly(tri) + .05, ink)
+            c.fill(c.poly(tri), tooth)
+        c.fill(c.stroke(pts, wd), ink)
+        for x in (-w, w):
+            c.fill(c.stroke(curve((x, -.05), (x + .06 * np.sign(x), -.14), (x + .05 * np.sign(x), -.26)), .04), ink)
     elif kind == 'smile':
         pts = curve((-w, .2), (-w * .6, -.1), (0, -.22), (w * .6, -.1), (w, .2))
         wd = np.interp(np.linspace(0, 1, len(pts)), [0, .2, .8, 1], [.03, thick, thick, .03])

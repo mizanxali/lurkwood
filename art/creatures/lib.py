@@ -27,6 +27,14 @@ CLIPS = [('idle', i) for i in range(IDLE)] + [('attack', i) for i in range(ATTAC
 TAU = 2 * math.pi
 
 
+def about(axis, deg):
+    """Rotation by deg around any axis."""
+    x, y, z = vec(axis) / np.linalg.norm(axis)
+    a = math.radians(deg)
+    K = np.array([[0, -z, y], [z, 0, -x], [-y, x, 0]])
+    return np.eye(3) + math.sin(a) * K + (1 - math.cos(a)) * K @ K
+
+
 def lin(c):
     c = rgb(c) if isinstance(c, str) else np.asarray(c, float)
     return np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
@@ -107,8 +115,18 @@ WARM = {'shade': (.60, .49, .53), 'deep': (.34, .26, .33), 'rim': '#ffcf8a', 'ke
 THEME = dict(WARM)
 
 
+TOONS = {}
+
+
 def toon(name, softs=(), rim=1., gloss=0.):
     """Three painted tones, contact shadow, a warm rim. One mask per layer."""
+    key = (tuple(softs), rim, gloss, str(THEME))
+    if key not in TOONS:
+        TOONS[key] = _toon(name, softs, rim, gloss)
+    return TOONS[key]
+
+
+def _toon(name, softs, rim, gloss):
     n = Nodes(name)
     N = n.new('ShaderNodeNewGeometry').outputs['Normal']
     base, ao = n.attr('Col')
@@ -200,6 +218,7 @@ class Item:
 class Creature:
     def __init__(self, id, form, height, turn=38, line=2.3):
         THEME.update(WARM)
+        TOONS.clear()
         self.id, self.form, self.height, self.turn, self.line = id, form, height, turn, line
         self.bones, self.items = {}, []
         self.pose = lambda clip, i, p: {}
@@ -238,7 +257,10 @@ class Creature:
         for name, (parent, at, k) in self.bones.items():
             q = pose.get(name, {})
             A = np.eye(4)
-            R = rot(*q.get('rot', (0, 0, 0))) @ np.diag(np.ones(3) * np.asarray(q.get('scale', 1.)))
+            R = rot(*q.get('rot', (0, 0, 0)))
+            if 'axis' in q:
+                R = about(*q['axis']) @ R
+            R = R @ np.diag(np.ones(3) * np.asarray(q.get('scale', 1.)))
             A[:3, :3] = R
             A[:3, 3] = at + vec(q.get('loc', (0, 0, 0))) - R @ at
             M[k] = M[self.bones[parent][2]] @ A if parent else A
@@ -251,21 +273,25 @@ class Creature:
         return T @ M
 
     # -- pieces
-    def _object(self, name, V, faces, C, ao, layers, mat, line, uv=None):
+    def _object(self, name, V, faces, C, ao, layers, mat, line, uv=None, flat=False):
         me = bpy.data.meshes.new(name)
         me.from_pydata([], [], [])
         me.clear_geometry()
         faces = np.asarray(faces)
         nf, k = faces.shape
-        me.vertices.add(len(V))
-        me.vertices.foreach_set('co', V.astype(F).ravel())
-        me.loops.add(nf * k)
-        me.loops.foreach_set('vertex_index', faces.astype(np.int32).ravel())
-        me.polygons.add(nf)
-        me.polygons.foreach_set('loop_start', np.arange(0, nf * k, k, dtype=np.int32))
+        if flat:
+            me.from_pydata(V.tolist(), [], [list(dict.fromkeys(f)) for f in faces.tolist()])
+            nf = 0
+        if nf:
+            me.vertices.add(len(V))
+            me.vertices.foreach_set('co', V.astype(F).ravel())
+            me.loops.add(nf * k)
+            me.loops.foreach_set('vertex_index', faces.astype(np.int32).ravel())
+            me.polygons.add(nf)
+            me.polygons.foreach_set('loop_start', np.arange(0, nf * k, k, dtype=np.int32))
         me.update(calc_edges=True)
         me.validate()
-        me.shade_smooth()
+        me.shade_flat() if flat else me.shade_smooth()
         if C is not None:
             a = me.attributes.new('Col', 'FLOAT_COLOR', 'POINT')
             a.data.foreach_set('color', np.column_stack([C, ao]).astype(F).ravel())
@@ -476,7 +502,8 @@ class Creature:
             self.nudge[clip, i] = 0.
             self.lift[clip, i] = 0.
             x0, x1, y0, y1 = self.extent(clip, i)
-            self.lift[clip, i] = max(0, -(y0 + self.shift[1]) * self.ppu)
+            gap = -(y0 + self.shift[1]) * self.ppu
+            self.lift[clip, i] = gap if clip == 'hurt' else max(0, gap)
             x0, x1, y1 = [(x + self.shift[0]) * self.ppu for x in (x0, x1)] + [(y1 + self.shift[1]) * self.ppu]
             want = self.pose(clip, i, i / 8).get('screen', (0, 0))[0]
             lo, hi = -room - x0, room - x1
@@ -825,6 +852,28 @@ def leaf(cr, name, bone, at, way, length, width, up=(0, 0, 1), cols=('#3f8f3f', 
     return cr.tube(name, pts, r, bone, cols, flat=thick, up=up, seg=20, n=26, line=line, both=both, layers=[(mid, vein)] if vein else (), deform=deform)
 
 
+def feather(cr, name, bone, at, way, length, width, up, cols, tip='#f6fcff', band=.78, bend=(0, 0, 0), line=.75, thick=.12, shaft='#33507e'):
+    """A broad quill with a round end, a pale tip and a painted shaft."""
+    at, way, bend = vec(at), vec(way) / np.linalg.norm(way), vec(bend)
+    path = np.asarray([at + way * length * t + bend * length * t * t for t in np.linspace(0, 1, 6)])
+
+    def r(t):
+        return width * (.45 + .55 * min(t / .55, 1) ** .8) * max(1 - max((t - .62) / .38, 0) ** 2.3, 0) ** .75 + .006
+
+    def shaft_line(V, N, t):
+        i = np.clip(t * 5, 0, 4.999)
+        k = i.astype(int)
+        d = np.linalg.norm(V - path[k] - (path[k + 1] - path[k]) * (i - k)[:, None], axis=1)
+        return np.where(t < .93, .009 + thick * width * .5 - d, -1)
+
+    def end(V, N, t):
+        i = np.clip(t * 5, 0, 4.999)
+        k = i.astype(int)
+        d = np.linalg.norm(V - path[k] - (path[k + 1] - path[k]) * (i - k)[:, None], axis=1)
+        return (t - band) * length + d * .45
+    return cr.tube(name, path, r, bone, cols, flat=thick, up=up, seg=16, n=26, line=line, layers=[(end, tip), (shaft_line, shaft)])
+
+
 def flower(cr, name, bone, at, face, size, petal='#ffb7cf', heart='#ffd36b', n=5, edge='#fff0f4', line=.7):
     at, w = vec(at), vec(face) / np.linalg.norm(face)
     a = np.cross(w, (0, 0, 1.) if abs(w[2]) < .9 else (1., 0, 0))
@@ -842,7 +891,7 @@ def flower(cr, name, bone, at, face, size, petal='#ffb7cf', heart='#ffd36b', n=5
     return cr.skin(name, v, h=max(size * .07, .009), tint=tint, line=line)
 
 
-def rock(cr, name, bone, at, r, seed, col='#b8aa95', turn=(0, 0, 0), n=11, bevel=.03, line=.85, moss=None, both=False):
+def rock(cr, name, bone, at, r, seed, col='#b8aa95', turn=(0, 0, 0), n=11, bevel=.011, line=.85, moss=None, both=False):
     """A chipped stone with flat, softly bevelled faces. `moss` greens its top."""
     r = vec([r] * 3 if np.isscalar(r) else r)
     c = Chunk(at, r, seed=seed, n=n, bevel=bevel * float(r.min()) / .2, turn=turn)
@@ -854,11 +903,11 @@ def rock(cr, name, bone, at, r, seed, col='#b8aa95', turn=(0, 0, 0), n=11, bevel
         t = np.clip((V[:, 2:3] - at[2]) / r[2] * .5 + .5, 0, 1)
         return C * f * (.82 + .30 * t)
     lay = [(lambda V, N: (N[:, 2] - .62) * .12 + .02 * np.sin(V[:, 0] * 31 + V[:, 1] * 27), moss)] if moss else ()
-    out = cr.skin(name + ('.R' if both else ''), v, h=max(.012, min(.02, float(r.min()) * .09)), tint=tint, line=line, layers=lay)
+    out = cr.skin(name + ('.R' if both else ''), v, h=max(.010, min(.016, float(r.min()) * .08)), tint=tint, line=line, layers=lay)
     if both:
         w = Volume()
         w.add(c.flip(), bone[:-2] + '.L' if bone.endswith('.R') else bone, .05, col)
-        cr.skin(name + '.L', w, h=max(.012, min(.02, float(r.min()) * .09)), tint=tint, line=line, layers=lay)
+        cr.skin(name + '.L', w, h=max(.010, min(.016, float(r.min()) * .08)), tint=tint, line=line, layers=lay)
     return out
 
 
@@ -870,20 +919,29 @@ def aim(way):
     return np.stack([x, np.cross(z, x), z], 1)
 
 
-def crystal(cr, name, bone, at, way, length, r, cols=('#1f8f86', '#5fdcc4', '#d8fff0'), spin=0., line=.85):
-    """Six sides and a pointed end. `at` is where it leaves the ground it grows from."""
-    way = vec(way) / np.linalg.norm(way)
+def crystal(cr, name, bone, at, way, length, r, cols=('#1b8a86', '#4fd6c0', '#d8fff0'), spin=0., line=.85, seed=0):
+    """Six flat sides and an off-centre point. `at` is where it leaves the ground it grows from."""
+    M = aim(way)
+    rng = np.random.default_rng(seed + int(length * 1000))
     a = np.arange(6) * TAU / 6 + spin
-    tip = .62
-    sides = [(np.cos(x), np.sin(x), 0) for x in a] + [(np.cos(x) * (1 - tip * tip) ** .5, np.sin(x) * (1 - tip * tip) ** .5, tip) for x in a] + [(0, 0, -1)]
-    top = 1 / tip
-    rz = length / (top + .35)
-    c = Chunk(vec(at) + way * rz * .35, (r, r, rz), bevel=.012, normals=sides)
-    c.m = aim(way)
-    v = Volume().add(c, bone, .05, cols[1])
-
-    def tint(V, N, C):
-        t = np.clip(((V - at) @ way) / length, 0, 1)[:, None]
-        k = lin(cols[0]) + (lin(cols[1]) - lin(cols[0])) * np.clip(t * 1.8, 0, 1)
-        return k + (lin(cols[2]) - k) * np.clip(t * 1.5 - .6, 0, 1)
-    return cr.skin(name, v, h=max(.011, min(.018, r * .11)), tint=tint, line=line, gloss=1.)
+    wob = rng.uniform(.88, 1.12, 6)
+    ring = np.stack([np.cos(a) * wob, np.sin(a) * wob, 0 * a], 1)
+    hs = np.r_[-.18, 0, .2, .4, .62]
+    V = []
+    for h, k in zip(hs, (.80, .86, .94, 1., 1.)):
+        q = ring * r * k
+        q[:, 2] = h * length + (rng.uniform(-.07, .07, 6) * length if h == .62 else 0)
+        V.append(q)
+    tip = np.array([[r * .12, -r * .10, length], [0, 0, -.18 * length]])
+    V = np.vstack(V + [tip]) @ M.T + vec(at)
+    n = len(hs)
+    F4 = [[i * 6 + j, i * 6 + (j + 1) % 6, i * 6 + 6 + (j + 1) % 6, i * 6 + 6 + j] for i in range(n - 1) for j in range(6)]
+    F3 = [[(n - 1) * 6 + j, (n - 1) * 6 + (j + 1) % 6, n * 6] for j in range(6)] + [[(j + 1) % 6, j, n * 6 + 1] for j in range(6)]
+    t = np.clip(((V - vec(at)) @ M[:, 2]) / length, 0, 1)[:, None]
+    C = lin(cols[0]) + (lin(cols[1]) - lin(cols[0])) * np.clip(t * 1.8, 0, 1)
+    C = C + (lin(cols[2]) - C) * np.clip(t * 1.5 - .6, 0, 1)
+    ob = cr._object(name, V, np.array([f + [f[2]] if len(f) == 3 else f for f in F4 + F3]), C, np.zeros(len(V)), [],
+                    toon(f'{name}-toon', rim=.3), line, flat=True)
+    it = Item(ob, V, cr.weights([bone], np.ones((len(V), 1))))
+    cr.items.append(it)
+    return it
