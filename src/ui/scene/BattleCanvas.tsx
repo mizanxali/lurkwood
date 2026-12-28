@@ -11,7 +11,7 @@ import { items, scenes } from '../art/manifest';
 import {
   ATTACK_FRAMES, ATTACK_FROM, ATTACK_MS, artKey, HURT_FROM, IDLE_FRAMES, IDLE_MS, useSheet,
 } from '../art/sheets';
-import { Figure, LINEAR, Shadow } from './Actor';
+import { Figure, Halo, LINEAR, Shadow } from './Actor';
 import { Fireflies, Leaves } from './Air';
 import type { Rig } from './rig';
 
@@ -182,7 +182,7 @@ const Puppet = memo(({ c, rig, clock, spot, flip, shade }: {
   return (
     <Group opacity={rig.alpha}>
       <Group transform={under}>
-        {halo && <Group opacity={0.5}><Shadow size={spot.size * 1.25} alpha={0.2} /></Group>}
+        {halo && <Halo size={spot.size} color={halo} />}
         <Shadow size={spot.size} />
       </Group>
       <Group transform={place}>

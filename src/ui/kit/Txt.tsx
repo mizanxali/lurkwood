@@ -29,7 +29,7 @@ export const Txt = memo(({ children, kind = 'body', size = 16, color = C.ink, ce
     maxFontSizeMultiplier={GROW}
     style={[
       {
-        fontFamily: FONT[kind], fontSize: size, color,
+        fontFamily: FONT[kind], fontSize: size, color, includeFontPadding: false,
         lineHeight: Math.round(size * (kind === 'display' ? 1.28 : 1.24)),
       },
       kind !== 'display' && styles.lining,
@@ -56,7 +56,7 @@ export const Chunky = memo(({ children, size = 34, color = C.cream, ink = C.ink,
 }) => {
   const w = thick ?? Math.max(1.6, size * 0.07);
   const base: TextStyle = {
-    fontFamily: FONT.display, fontSize: size, lineHeight: Math.round(size * 1.3),
+    fontFamily: FONT.display, fontSize: size, includeFontPadding: false, lineHeight: Math.round(size * 1.3),
     paddingHorizontal: w * 2, textAlign: 'center',
   };
   return (

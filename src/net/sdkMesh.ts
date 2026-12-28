@@ -105,6 +105,8 @@ export class SdkMesh implements Mesh {
     on('message_failed', e => log('send failed', e.reason));
     p.on('secure_session_established' as any, (e: any) => log('session', String(e.peer_id).slice(0, 12)));
 
+    this.watch(p);
+
     await p.start();
     const me = await p.localAddress();
     if (!me) throw new Error('no address');
@@ -112,6 +114,25 @@ export class SdkMesh implements Mesh {
     log('on the mesh as', me);
     return me;
   }
+
+  /** Every ten seconds, what the SDK has been busy with. Silence is not logged. */
+  private watch(p: OfflineProtocol) {
+    const seen = new Map<string, number>();
+    const count = (k: string) => seen.set(k, (seen.get(k) ?? 0) + 1);
+    p.on('all', (e: ProtocolEvent) => {
+      const x = e as any;
+      count(x.type === 'diagnostic' ? `! ${String(x.message).slice(0, 70)}` : x.type + (x.reason ? `(${String(x.reason).slice(0, 40)})` : ''));
+    });
+    clearInterval(this.watcher);
+    this.watcher = setInterval(async () => {
+      if (!seen.size || this.protocol !== p) return;
+      const line = [...seen].sort((a, b) => b[1] - a[1]).slice(0, 9).map(([k, n]) => `${k}:${n}`).join(' | ');
+      seen.clear();
+      const [retry, acks] = await Promise.all([p.getRetryQueueSize(), p.getPendingAckCount()]).catch(() => [-1, -1]);
+      log(`sdk retry ${retry} acks ${acks} |`, line);
+    }, 10_000);
+  }
+  private watcher: ReturnType<typeof setInterval> | undefined;
 
   private get live(): OfflineProtocol {
     if (!this.protocol) throw new Error('mesh is off');

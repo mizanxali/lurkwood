@@ -51,6 +51,7 @@ export const useDirector = (battle: LiveBattle, w: number, h: number) => {
 
   const [shown, setShown] = useState<Shown>(() => shownOf(battle.state));
   const [playing, setPlaying] = useState(false);
+  const [taken, setTaken] = useState(battle.seq);
   const [line, setLine] = useState('');
   const [pops, setPops] = useState<Pop[]>([]);
 
@@ -327,6 +328,7 @@ export const useDirector = (battle: LiveBattle, w: number, h: number) => {
     // A state can move on without news of its own, as when a defence is settled
     // by the other phone. Then the old events must not play twice.
     const news = battle.seq !== was.seq && battle.events !== was.events && battle.events.length > 0;
+    setTaken(battle.seq);
     last.current = { seq: battle.seq, events: battle.events, state: battle.state };
     const { state, events } = battle;
     if (!news) {
@@ -353,5 +355,8 @@ export const useDirector = (battle: LiveBattle, w: number, h: number) => {
     return () => all.forEach(clearTimeout);
   }, []);
 
-  return { clock, myRig, foeRig, snare, shake, white, bursts, bolt, shown, playing, line, setLine, pops, spots };
+  // A round that has arrived but not begun counts as playing too. Otherwise the
+  // result would show for one frame before the blow that led to it.
+  const busy = playing || taken !== battle.seq;
+  return { playing: busy, clock, myRig, foeRig, snare, shake, white, bursts, bolt, shown, line, setLine, pops, spots };
 };

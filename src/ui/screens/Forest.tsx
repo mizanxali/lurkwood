@@ -6,7 +6,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
-import { capacity, isWanted, trainerLevel, type Save } from '../../core/save';
+import { isWanted, trainerLevel, type Save } from '../../core/save';
 import { tuning } from '../../core/tuning';
 import { useGame } from '../../state/context';
 import type { NearbyTrainer, Range } from '../../state/types';
@@ -259,8 +259,6 @@ const MeshSign = ({ top }: { top: number }) => {
     </View>
   );
 };
-
-export const denFull = (s: Save) => s.creatures.length >= capacity(s);
 
 const styles = StyleSheet.create({
   quiet: { position: 'absolute', left: 26, right: 26 },

@@ -6,7 +6,7 @@ import { RELIC_IDS } from './relics';
 import { Rng } from './rng';
 import type { SpeciesId, StatKey } from './species';
 import {
-  denCapacity, MAX_HEAT, MAX_ROAMING, SHIELDLESS_HEAT, tuning, WANTED_HEAT,
+  denCapacity, MAX_ROAMING, RESTLESS_BELOW, SHIELDLESS_HEAT, tuning, WANTED_HEAT,
 } from './tuning';
 
 /**
@@ -156,6 +156,7 @@ export const trainerLevel = (s: Pick<Save, 'trainerXp'>): number => {
 
 export const capacity = (s: Save) => denCapacity(trainerLevel(s));
 export const creatureOf = (s: Save, id: string) => s.creatures.find(c => c.id === id);
+export const isRestless = (c: Creature) => c.thefts > 0 && c.loyalty < RESTLESS_BELOW;
 export const isWanted = (heat: number) => heat >= WANTED_HEAT;
 
 export const note = (s: Save, now: number, kind: JournalKind, text: string): Save => ({
@@ -232,6 +233,9 @@ export const setRoaming = (s: Save, id: string, on: boolean): Save => {
     return { ...s, roaming: [...s.roaming, id] };
   }
   if (s.hosted?.creatureId === id) throw new GameError('raided', 'Someone is after it right now!');
+  if (isRestless(creatureOf(s, id)!)) {
+    throw new GameError('restless', 'It is too restless for the den. Win it over first.');
+  }
   if (s.roaming.length <= 1) throw new GameError('last', 'At least one has to roam.');
   return { ...s, roaming: s.roaming.filter(x => x !== id) };
 };

@@ -55,6 +55,11 @@ export const MAX_LEVEL = 30;
 export const EVOLVE_AT = [10, 20] as const;
 export const MAX_ROAMING = 3;
 export const TEAM_SIZE = 3;
+/**
+ * Below this a stolen creature is restless and cannot be hidden in the den, so
+ * the player it was taken from has a chance to take it back.
+ */
+export const RESTLESS_BELOW = 30;
 /** Heat at which a thief is shown as wanted, and at which shields stop working. */
 export const WANTED_HEAT = 50;
 export const SHIELDLESS_HEAT = 80;

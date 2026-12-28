@@ -3,10 +3,10 @@ import { CHAIN_KEEP, nameOf, withLoyalty, type Creature, type Link } from './cre
 import { RELIC_IDS } from './relics';
 import type { Rng } from './rng';
 import {
-  award, capacity, creatureOf, GameError, isWanted, mapCreature, note,
+  award, capacity, creatureOf, GameError, isRestless, isWanted, mapCreature, note,
   type Hunt, type Save,
 } from './save';
-import { MAX_HEAT, MAX_SNARES_PER_RAID, SHIELDLESS_HEAT, TEAM_SIZE, tuning } from './tuning';
+import { MAX_HEAT, MAX_ROAMING, MAX_SNARES_PER_RAID, SHIELDLESS_HEAT, TEAM_SIZE, tuning } from './tuning';
 
 /**
  * Stealing, from both ends. The invariant: at every moment at most one phone
@@ -322,7 +322,17 @@ export const weighHandOver = (s: Save, from: string, c: Creature): 'take' | 'hav
 export const acceptCreature = (s: Save, c: Creature, now: number): Save => {
   const link = c.chain[c.chain.length - 1];
   const back = s.grudges.some(g => g.creatureId === c.id);
-  const roaming = s.roaming.length < 3 ? [...s.roaming, c.id] : s.roaming;
+  // It has to roam at first, where its old trainer can reach it. With three out
+  // already, the last one that is free to rest makes room.
+  const others = s.roaming.filter(id => id !== c.id);
+  const free = [...others].reverse().find(id => {
+    const x = creatureOf(s, id);
+    return !x || (!isRestless(x) && s.hosted?.creatureId !== id && others[0] !== id);
+  });
+  const roaming =
+    others.length < MAX_ROAMING ? [...others, c.id]
+    : free ? [...others.filter(id => id !== free), c.id]
+    : others;
   return note(
     {
       ...s,

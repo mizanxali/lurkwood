@@ -1,4 +1,3 @@
-import { Skia } from '@shopify/react-native-skia';
 import { bake, fill, pen, shade, svg, uriOf } from './bake';
 import { C } from '../theme';
 
@@ -129,5 +128,3 @@ export const iconUri = (name: IconName): string | null => {
   cache.set(name, uri);
   return uri;
 };
-
-export const hasSkia = () => !!Skia.Surface;

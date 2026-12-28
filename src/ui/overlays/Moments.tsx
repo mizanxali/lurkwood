@@ -10,6 +10,7 @@ import { playSfx, playVoice } from '../../sound';
 import { Art } from '../art/Art';
 import { ElementBadge, RarityTag } from '../kit/Bits';
 import { Btn } from '../kit/Btn';
+import { useBack } from '../kit/Sheet';
 import { Chunky, Txt } from '../kit/Txt';
 import { StageSprite } from '../scene/Stage';
 import { C } from '../theme';
@@ -18,6 +19,7 @@ import { C } from '../theme';
 
 const Dark = ({ children }: { children: React.ReactNode }) => {
   const safe = useSafeAreaInsets();
+  useBack();
   return (
     <Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(160)} accessibilityViewIsModal
       style={[StyleSheet.absoluteFill, styles.dark, { paddingTop: safe.top + 20, paddingBottom: safe.bottom + 20 }]}>

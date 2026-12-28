@@ -207,3 +207,16 @@ test('the den, training and roaming keep their limits', () => {
   for (let i = 0; i < 3; i++) s = train(s, id, 'ea');
   expect(() => train(s, id, 'ea')).toThrow('Level it up');
 });
+
+test('a stolen creature has to roam until it is won over', () => {
+  const { thief: t0, owner: o0, id } = raidUntil('caught');
+  const owner = handOver(o0, sign(draftLink(o0, creatureOf(o0, id)!, A, T0)), T0);
+  const lead = t0.roaming[0];
+  let thief = acceptCreature(t0, wire(owner.outgoing[0].creature), T0);
+  expect(thief.roaming).toHaveLength(3);
+  expect(thief.roaming).toContain(id);
+  expect(thief.roaming[0]).toBe(lead);
+  expect(() => setRoaming(thief, id, false)).toThrow('restless');
+  thief = { ...thief, creatures: thief.creatures.map(c => (c.id === id ? { ...c, loyalty: 30 } : c)) };
+  expect(setRoaming(thief, id, false).roaming).not.toContain(id);
+});

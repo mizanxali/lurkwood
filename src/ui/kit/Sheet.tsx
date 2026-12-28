@@ -1,5 +1,5 @@
-import React, { useEffect, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import React, { useEffect, useRef, type ReactNode } from 'react';
+import { BackHandler, Pressable, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { FadeIn, FadeOut, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { playSfx } from '../../sound';
@@ -9,6 +9,19 @@ import { Nine } from './Nine';
 import { Chunky } from './Txt';
 
 export const popIn = ZoomIn.springify().damping(13).stiffness(210).mass(0.7);
+
+/** Android's back button belongs to whatever is on top. Without a way to close it, it does nothing. */
+export const useBack = (onBack?: () => void) => {
+  const latest = useRef(onBack);
+  latest.current = onBack;
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      latest.current?.();
+      return true;
+    });
+    return () => sub.remove();
+  }, []);
+};
 
 /** Darkens the forest and puts one board in the middle of it. */
 export const Popup = ({ title, onClose, children, footer, dim = 0.62, silent = false, style }: {
@@ -23,6 +36,7 @@ export const Popup = ({ title, onClose, children, footer, dim = 0.62, silent = f
   style?: StyleProp<ViewStyle>;
 }) => {
   const safe = useSafeAreaInsets();
+  useBack(onClose);
   useEffect(() => {
     if (!silent) playSfx('card');
   }, [silent]);
