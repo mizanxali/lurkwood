@@ -103,6 +103,11 @@ const leave = code => {
     setTimeout(() => process.exit(1), 20_000).unref();
     brain.stop();
     server.close();
+    // A phone left alone in a duel would wait for us for ever.
+    if (store.getView().battle?.kind === 'duel') {
+      store.actions.closeBattle();
+      await new Promise(done => setTimeout(done, 300));
+    }
     await store.stop();
     rmSync(ctl, { force: true });
     log('gone');

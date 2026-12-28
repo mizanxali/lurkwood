@@ -230,6 +230,7 @@ export class LocalMesh {
     this.child = this.socket = this.rope = this.opening = null;
     for (const p of this.pending.values()) p.reject(new Error('the service stopped'));
     this.pending.clear();
+    this.known.clear();
     socket?.close();
     rope?.destroy();
     if (child && child.exitCode === null && child.signalCode === null) {
