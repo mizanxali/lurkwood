@@ -182,7 +182,7 @@ const Puppet = memo(({ c, rig, clock, spot, flip, shade }: {
   return (
     <Group opacity={rig.alpha}>
       <Group transform={under}>
-        {halo && <Halo size={spot.size} color={halo} />}
+        {halo && <Group opacity={0.5}><Halo size={spot.size} color={halo} /></Group>}
         <Shadow size={spot.size} />
       </Group>
       <Group transform={place}>

@@ -24,7 +24,7 @@ export const BANDS: Record<Range, Band> = {
   near: { y: 0.8, size: 0.45, pan: 1, spots: [0.21, 0.79, 0.5] },
   mid: { y: 0.675, size: 0.31, pan: 1, spots: [0.505, 0.9, 0.09, 0.7] },
   // Seen between the trunks of the middle layer once the pan has centred them.
-  far: { y: 0.53, size: 0.2, pan: 0.4, spots: [0.42, 0.7, 0.2, 0.9] },
+  far: { y: 0.53, size: 0.2, pan: 0.4, spots: [0.22, 0.7, 0.42, 0.9] },
 };
 
 /** The near band is this many screens wide. */
