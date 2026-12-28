@@ -9,6 +9,8 @@ React Native, iPhone and Android.
 
 - [The plan](docs/PLAN.md): the game and its rules
 - [The protocol](docs/PROTOCOL.md): what phones say to each other
+- [Showing it](docs/DEMO.md): a five-minute demo
+- [SDK notes](docs/SDK-NOTES.md): what building this taught us
 - [The art guide](docs/ART.md): the look, the creatures, the sprite format
 
 ## Run it
