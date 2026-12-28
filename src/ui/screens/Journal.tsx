@@ -117,7 +117,7 @@ export const Journal = () => {
             </>
           )}>
           <Txt size={17} center>
-            {`All ${save.creatures.length} Snatchlings, every berry and your name in the forest will be gone. There is no undo.`}
+            {`All ${save.creatures.length} Snatchlings, every berry and every page of this journal will be forgotten. There is no undo.`}
           </Txt>
         </Popup>
       )}

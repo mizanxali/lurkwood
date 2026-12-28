@@ -24,6 +24,12 @@ const PITCH: Record<string, string> = {
   jackalope: 'Quick, thorny and extremely sure of itself.',
 };
 
+const LOGO = 0.42;
+/** The starter board at its tallest, on a narrow phone. */
+const CARD = 352;
+/** The air above a young creature's ears, which may slide under the logo. */
+const AIR = 0.2;
+
 export const Onboarding = () => {
   const { actions } = useGame();
   const { width: w, height: h } = useWindowDimensions();
@@ -32,6 +38,11 @@ export const Onboarding = () => {
   const [name, setName] = useState('');
   const [pick, setPick] = useState<SpeciesId>(STARTERS[0]);
   const alias = name.trim();
+  // Everything has to fit at once, above the navigation bar: the logo and the
+  // creature give way, the choice does not.
+  const free = h - safe.top - safe.bottom - 38 - CARD;
+  const logo = Math.min((w - 24) * LOGO, step === 'name' ? 200 : Math.max(84, free * 0.42));
+  const hero = Math.max(96, Math.min(230, (free - logo - 18) / (1.12 - AIR)));
 
   return (
     <View style={StyleSheet.absoluteFill}>
@@ -42,7 +53,7 @@ export const Onboarding = () => {
           contentContainerStyle={[styles.page, { paddingTop: safe.top + 18, paddingBottom: safe.bottom + 20 }]}>
           <Animated.View entering={FadeInDown.springify().damping(14)} style={styles.logo}>
             {ui.logo !== undefined
-              ? <Image source={ui.logo} style={{ width: w - 24, height: (w - 24) * 0.42 }} resizeMode="contain" accessibilityLabel="Lurkwood" />
+              ? <Image source={ui.logo} style={{ width: logo / LOGO, height: logo }} resizeMode="contain" accessibilityLabel="Lurkwood" />
               : <Chunky size={58}>Lurkwood</Chunky>}
           </Animated.View>
 
@@ -66,7 +77,9 @@ export const Onboarding = () => {
             </Animated.View>
           ) : (
             <Animated.View key="starter" entering={FadeInUp.springify().damping(15)} style={styles.card}>
-              <StageSprite species={pick} level={5} rarity="rare" size={Math.min(230, h * 0.27)} />
+              <View style={{ marginTop: -hero * AIR }}>
+                <StageSprite species={pick} level={5} rarity="rare" size={hero} />
+              </View>
               <Board look="parchment" inner={styles.pad}>
                 <View style={styles.titleRow}>
                   <ElementBadge element={elementOf({ species: pick })} size={34} />

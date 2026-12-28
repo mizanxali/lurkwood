@@ -6,7 +6,7 @@
 // A full sheet takes 19 MB once decoded, a small one 5, and the forest can
 // show fifteen.
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -46,24 +46,39 @@ const scenes = scan(join(root, 'assets/scenes'));
 const items = scan(join(root, 'assets/items'));
 const ui = scan(join(root, 'assets/ui'));
 
+/** How far a creature reaches in front of its centre, as a part of the frame: [idle, attacking]. */
+const reachFile = join(smallDir, 'reach.json');
+const reach = existsSync(reachFile) ? JSON.parse(readFileSync(reachFile, 'utf8')) : {};
+const measure = src => ['6-23', '18-23,0-11'].map(drop => {
+  const box = execFileSync('magick', [
+    src, '-alpha', 'extract', '-crop', '448x448', '+repage', '-delete', drop,
+    '-evaluate-sequence', 'max', '-threshold', '10%', '-format', '%@', 'info:',
+  ]).toString();
+  const [, w, x] = box.match(/^(\d+)x\d+\+(\d+)/).map(Number);
+  return Math.round(((x + w - 224) / 448) * 1000) / 1000;
+});
+
 const shrink = () => {
   mkdirSync(smallDir, { recursive: true });
-  for (const f of readdirSync(smallDir)) {
+  for (const f of readdirSync(smallDir).filter(x => IMAGE.test(x))) {
     if (!sprites[f.replace(IMAGE, '')]) rmSync(join(smallDir, f));
   }
   for (const [name, src] of Object.entries(sprites)) {
     const dst = join(smallDir, `${name}.webp`);
-    if (existsSync(dst) && statSync(dst).mtimeMs >= statSync(src).mtimeMs && !args.includes('--force')) continue;
+    if (existsSync(dst) && statSync(dst).mtimeMs >= statSync(src).mtimeMs && reach[name] && !args.includes('--force')) continue;
     try {
       // The first two rows hold the idle loop.
       execFileSync('magick', [
         src, '-crop', '2688x896+0+0', '+repage', '-filter', 'Lanczos', '-resize', '1920x640!',
         '-quality', '88', dst,
       ]);
+      reach[name] = measure(src);
     } catch (e) {
       console.warn(`could not shrink ${name}: ${String(e.message).split('\n')[0]}`);
     }
   }
+  const rows = Object.keys(sprites).sort().filter(k => reach[k]).map(k => `  "${k}": ${JSON.stringify(reach[k])}`);
+  writeFileSync(reachFile, `{\n${rows.join(',\n')}\n}\n`);
 };
 /** The painted gold button in the other colours the game needs: brightness, saturation, hue. */
 const TINTS = { green: '76,46,138', red: '80,66,83', paper: '116,42,100' };

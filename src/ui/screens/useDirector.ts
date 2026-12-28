@@ -10,6 +10,7 @@ import type { LiveBattle } from '../../state/types';
 import {
   applyEvent, beatsOf, lengthOf, shownOf, SNARE_FLY, SNARE_SHAKE, type Beat, type Shown,
 } from '../logic/timeline';
+import { stepOf } from '../logic/step';
 import { spotsOf, useSnare, type Bolt, type Burst } from '../scene/BattleCanvas';
 import { moves, rgb, useRig } from '../scene/rig';
 import { C, ELEMENT } from '../theme';
@@ -95,7 +96,7 @@ export const useDirector = (battle: LiveBattle, w: number, h: number) => {
   }, [calm, shake]);
 
   const play = useCallback((beat: Beat, before: BattleState) => {
-    const { e, element } = beat;
+    const { e, element, active } = beat;
     const who = (s: Side): 'me' | 'foe' => (s === mine ? 'me' : 'foe');
     const kit = {
       me: { m: moves(myRig, 1, w), at: spots.me },
@@ -103,7 +104,7 @@ export const useDirector = (battle: LiveBattle, w: number, h: number) => {
     };
     const mid = (s: 'me' | 'foe') => ({ x: kit[s].at.x, y: kit[s].at.y - kit[s].at.size * 0.36 });
     const apply = () => setShown(s => applyEvent(s, e));
-    const nameAt = (s: Shown, side: Side) => nameOf(before.teams[side][s.active[side]].c);
+    const out = (side: Side) => before.teams[side][active[side]].c;
 
     const sound = sfxFor(e, element, mine);
     if (sound) playSfx(sound);
@@ -114,14 +115,15 @@ export const useDirector = (battle: LiveBattle, w: number, h: number) => {
       case 'skill': {
         const me = who(e.side);
         const foe = me === 'me' ? 'foe' : 'me';
-        setShown(s => {
-          setLine(`${nameAt(s, e.side)} used ${e.name}!`);
-          return s;
-        });
-        if (e.kind === 'physical') kit[me].m.lunge();
+        setLine(`${nameOf(out(e.side))} used ${e.name}!`);
+        const step = w * stepOf(
+          out(e.side), out(e.side === 0 ? 1 : 0),
+          (spots.foe.x - spots.me.x) / w, kit[me].at.size / w, kit[foe].at.size / w,
+        );
+        if (e.kind === 'physical') kit[me].m.lunge(step);
         else if (e.kind === 'elemental' && element) {
           const t = ELEMENT[element];
-          kit[me].m.cast(t.light);
+          kit[me].m.cast(t.light, step);
           const [a, z] = [mid(me), mid(foe)];
           const shot = {
             ms: 400, x0: a.x, y0: a.y, x1: z.x, y1: z.y, arc: w * (element === 'earth' ? 0.3 : 0.1),
@@ -208,10 +210,8 @@ export const useDirector = (battle: LiveBattle, w: number, h: number) => {
       case 'stun-skip': {
         const s = who(e.side);
         kit[s].m.shiver();
-        setShown(x => {
-          setLine(`${nameAt(x, e.side)} is seeing stars`);
-          return applyEvent(x, e);
-        });
+        setLine(`${nameOf(out(e.side))} is seeing stars`);
+        apply();
         break;
       }
       case 'faint':

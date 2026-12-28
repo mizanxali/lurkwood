@@ -44,19 +44,20 @@ export const rgb = (hex: string): [number, number, number] =>
 
 /** `dir` is 1 for the one on the left, who fights towards the right. */
 export const moves = (r: Rig, dir: 1 | -1, w: number) => ({
-  lunge() {
+  /** `step` is how far it goes, in points. */
+  lunge(step: number) {
     r.pose.value = 1;
     r.since.value = -1;
-    r.x.value = withSequence(withTiming(-dir * w * 0.05, ms(110)), withTiming(dir * w * 0.3, ms(190, Easing.in(Easing.quad))), withDelay(70, withTiming(0, ms(300))));
+    r.x.value = withSequence(withTiming(-dir * w * 0.08, ms(120)), withTiming(dir * step, ms(180, Easing.in(Easing.quad))), withDelay(90, withTiming(0, ms(300))));
     r.y.value = withSequence(withTiming(0, ms(110)), withTiming(-w * 0.07, ms(110)), withTiming(0, ms(90)));
     r.sx.value = withSequence(withTiming(0.9, ms(110)), withTiming(1.12, ms(180)), withSpring(1));
   },
-  cast(hex: string) {
+  cast(hex: string, step: number) {
     r.pose.value = 1;
     r.since.value = -1;
     r.hue.value = rgb(hex);
     r.flash.value = withSequence(withTiming(0.55, ms(180)), withTiming(0, ms(260)));
-    r.x.value = withSequence(withTiming(-dir * w * 0.045, ms(180)), withTiming(dir * w * 0.05, ms(110)), withTiming(0, ms(240)));
+    r.x.value = withSequence(withTiming(-dir * w * 0.06, ms(160)), withTiming(dir * step * 0.6, ms(130)), withDelay(60, withTiming(0, ms(280))));
   },
   cheer(hex: string) {
     r.hue.value = rgb(hex);

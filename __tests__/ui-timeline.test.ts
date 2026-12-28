@@ -1,3 +1,5 @@
+import { SPECIES_IDS, type SpeciesId } from '../src/core/species';
+import { reachOf, stepOf } from '../src/ui/logic/step';
 import { instinct, legalActions, playRound, startBattle, type Action, type BattleState } from '../src/core/battle';
 import { makeCreature } from '../src/core/creature';
 import { Rng } from '../src/core/rng';
@@ -69,4 +71,27 @@ test('hits in a row run together, and a snare waits for every shake', () => {
   expect(holdOf(hit, hit)).toBeLessThan(holdOf(hit, undefined));
   const snare = (shakes: number) => holdOf({ t: 'snare', caught: false, shakes, left: 1 }, undefined);
   expect(snare(3)).toBeGreaterThan(snare(1));
+});
+
+describe('stepping up to the foe', () => {
+  const at = (species: SpeciesId, level: number) => ({ species, level });
+  const all = SPECIES_IDS.flatMap(s => [1, 10, 20].map(l => at(s, l)));
+  // As in spotsOf: 0.49 of the screen between them, and their sizes.
+  const step = (a: typeof all[0], b: typeof all[0]) => stepOf(a, b, 0.49, 0.6, 0.56);
+
+  test('every creature is measured', () => {
+    for (const c of all) expect(reachOf(c)[1]).toBeGreaterThanOrEqual(reachOf(c)[0] - 0.02);
+    expect(new Set(all.map(c => reachOf(c).join())).size).toBeGreaterThan(6);
+  });
+  test('everyone moves, and nobody ends up standing in the other', () => {
+    for (const a of all) for (const b of all) {
+      const s = step(a, b);
+      expect(s).toBeGreaterThanOrEqual(0.07);
+      const nose = s + reachOf(a)[1] * 0.6;
+      expect(nose).toBeLessThan(0.49);
+    }
+  });
+  test('a wide foe is met sooner than a small one', () => {
+    expect(step(at('fox', 1), at('owl', 20))).toBeLessThan(step(at('fox', 1), at('fox', 1)));
+  });
 });

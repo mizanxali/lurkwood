@@ -66,6 +66,8 @@ export interface Beat {
   ms: number;
   /** What the skill before this blow was, so the hit can look the part. */
   element: Element | null;
+  /** Who was out on each side when it began. */
+  active: readonly [number, number];
 }
 
 export const SNARE_FLY = 620;
@@ -100,7 +102,7 @@ export const beatsOf = (events: readonly BattleEvent[], before: BattleState | nu
       const f = before && shown ? before.teams[e.side][shown.active[e.side]] : null;
       element = f && e.kind !== 'physical' ? elementOf(f.c) : null;
     }
-    const beat: Beat = { e, at, ms: holdOf(e, events[i + 1]), element };
+    const beat: Beat = { e, at, ms: holdOf(e, events[i + 1]), element, active: shown?.active ?? [0, 0] };
     at += beat.ms;
     if (shown) shown = applyEvent(shown, e);
     return beat;

@@ -2,6 +2,7 @@ import { Skia, useImage, type SkImage } from '@shopify/react-native-skia';
 import { useMemo } from 'react';
 import { formOf } from '../../core/creature';
 import type { SpeciesId } from '../../core/species';
+import { artKey } from './key';
 import { drawnCreature } from './creature';
 import { smallSprites, sprites } from './manifest';
 
@@ -23,8 +24,7 @@ export const HURT_FROM = 20;
 /** Where the ground is inside a frame, from the top. */
 export const GROUND = 416 / 448;
 
-export const artKey = (species: SpeciesId, level: number) =>
-  `${species}-${formOf(level) + 1}` as const;
+export { artKey };
 
 /** `small` holds only the idle loop, for places that show many at once. */
 export const useSheet = (species: SpeciesId, level: number, small = false): Sheet => {

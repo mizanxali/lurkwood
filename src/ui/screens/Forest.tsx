@@ -123,7 +123,7 @@ export const Forest = () => {
         </Animated.View>
       )}
 
-      <View style={[styles.nav, { paddingBottom: Math.max(10, safe.bottom) }]} pointerEvents="box-none">
+      <View style={[styles.nav, { paddingBottom: Math.max(12, safe.bottom + 4) }]} pointerEvents="box-none">
         <NavBtn icon="den" label="Den" badge={ready} onPress={() => go({ at: 'den' })} />
         {!quiet && <NavBtn icon="spar" label="Spar" onPress={actions.spar} />}
         <NavBtn icon="journal" label="Journal" onPress={() => go({ at: 'journal' })} />

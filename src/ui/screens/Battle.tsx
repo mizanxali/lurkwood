@@ -72,7 +72,7 @@ export const Battle = ({ battle }: { battle: LiveBattle }) => {
       </View>
 
       <Animated.View entering={SlideInDown.springify().damping(16).stiffness(140)} style={styles.bar}>
-        <Board radius={24} style={styles.barBoard} inner={[styles.barIn, { paddingBottom: Math.max(12, safe.bottom) }]}>
+        <Board radius={24} style={styles.barBoard} inner={[styles.barIn, { paddingBottom: Math.max(14, safe.bottom + 4) }]}>
           <View style={styles.skills}>
             {skillsOf(me.c).map((s, i) => (
               <SkillBtn
