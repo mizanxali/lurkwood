@@ -34,16 +34,19 @@ def den():
         for off, rad, y in ((0, .62, 9), (.9, .40, 11)):
             p = [(s * (6.5 - off * .3), y, -10.6), (s * (6.25 - off), y, -5), (s * (6.35 - off), y, 0), (s * (6.0 - off), y, 4.6), (s * (4.3 - off), y, 7.9), (s * (1.5 - off * .4), y, 9.9)]
             q = r.uniform(0, 6)
-            tube(catmull(p, 14), [rad * 1.5, rad, rad * .9, rad, rad * 1.1, rad * .9], lit, 22, bump=lambda t, a, q=q: 1 + .09 * math.sin(5 * a + t * 9 + q) + .05 * math.sin(9 * a - t * 14))
+            o = tube(catmull(p, 14), [rad * 1.5, rad, rad * .9, rad, rad * 1.1, rad * .9], lit, 22, bump=lambda t, a, q=q: 1 + .09 * math.sin(5 * a + t * 9 + q) + .05 * math.sin(9 * a - t * 14))
+            o.visible_shadow = False
     # round window, with dusk outside
     wx, wz, wr = 2.55, 6.35, 1.25
     for k, (sc, c) in enumerate(((1.0, '#3f5a80'), (.99, '#46668a'))):
         slab([(wx + wr * sc * math.cos(a), wz + wr * sc * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 48, endpoint=False)], .05, flat(c), .01, y=15.5 - k * .1)
-    slab([(wx + wr * math.cos(a), wz + wr * min(math.sin(a), -.18 + .12 * math.sin(a * 5))) for a in np.linspace(0, 2 * math.pi, 60, endpoint=False)], .05, flat('#d99a86'), .01, y=15.2)
+    for k, (f, c) in enumerate(((.42, '#6d739a'), (.16, '#a98aa0'), (-.12, '#d99a86'), (-.40, '#ffc07a'))):
+        slab([(wx + wr * .99 * math.cos(a), wz + wr * .99 * min(math.sin(a), f)) for a in np.linspace(0, 2 * math.pi, 60, endpoint=False)], .03, flat(c), .01, y=15.35 - k * .04)
+    slab([(wx + wr * math.cos(a), wz + wr * min(math.sin(a), -.58 + .10 * math.sin(a * 9))) for a in np.linspace(0, 2 * math.pi, 60, endpoint=False)], .05, flat('#3f5f66'), .01, y=15.15)
     ball(.36, (wx - .38, 15, wz + .42), (1, .1, 1), flat('#fff0c4'), 30)
     lvd = ('#16323a', '#1f4a48', '#2f6652', '#5f8f56')
-    crown(b, (wx + .75, wz - .78), (.75, .42), lvd, r, 15.0, .2, 5, .9)
-    crown(b, (wx - .95, wz - .95), (.5, .32), lvd, r, 14.9, .2, 4, .9)
+    crown(b, (wx + .45, wz - .72), (.42, .26), lvd, r, 15.0, .15, 4, .9)
+    crown(b, (wx - .50, wz - .85), (.34, .20), lvd, r, 14.9, .14, 4, .9)
     for k in range(3):
         a = np.linspace(0, 2 * math.pi, 90, endpoint=False)
         rr = wr * 1.06 + .07 * np.sin(5 * a + k * 2.1)
@@ -118,23 +121,23 @@ def den():
         slab([(rx * math.cos(a) * (1 + .008 * math.sin(a * 40)), Z(1735) + rx * .26 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 90, endpoint=False)], .02, flat(mixhex(c, '#1c1412', .22)), .005, y=6.6 - k * .05, res=40)
     straw = [paint('#4a3018', '#8f6a34', '#d0a456', bscale=3), paint('#3a2414', '#755228', '#b58a45', bscale=3)]
     nx, nz = -4.35, Z(1640)
-    ball(1, (nx, 6, nz), (1.5, .8, .42), flat('#20140f'), 40)
+    ball(1, (nx, 6, nz), (1.5, .8, .42), flat('#5a3f22'), 40)
     for k in range(64):
         a = r.uniform(0, 2 * math.pi)
         R_ = r.uniform(.92, 1.12)
         sp = r.uniform(.4, .8)
         p = [(nx + 1.55 * R_ * math.cos(a + d), 5.2 + 1.2 * math.sin(a + d), nz + .10 + .42 * R_ * math.sin(a + d) + r.uniform(-.12, .16)) for d in (-sp, -sp / 2, 0, sp / 2, sp)]
         tube(catmull(p, 5), [.03, .06, .03], straw[k % 2], 7)
-    for k in range(18):
-        b.leaf((nx + r.uniform(-1.0, 1.0), 5.0, nz + r.uniform(-.02, .28)), r.uniform(-100, 100), .42, .24, ramp(('#3a3f22', '#5f6a30', '#9a8f42', '#c98f3e'), r.random()))
+    for k in range(46):
+        b.leaf((nx + r.uniform(-1.15, 1.15), 5.0 - k * .004, nz + r.uniform(-.12, .26)), r.uniform(-100, 100), .42, .24, ramp(('#3a3f22', '#5f6a30', '#9a8f42', '#c98f3e'), r.random()))
     # stool toadstools and roots at the right, a dark frill along the bottom
     for x, py, s, k in ((4.55, 1655, 1.35, 1), (5.65, 1625, .85, 1), (3.55, 1640, .55, 1)):
         lights.append((*mushroom(x, Z(py), 5, s, r, k, 3)[:2], s * .55, '#ffb545'))
     for s in (-1, 1):
-        for k in range(4):
-            x0 = s * (6.6 - k * .15)
-            p = [(x0, 4.6, Z(1560 + k * 90)), (s * (5.6 - k * .3), 4.3, Z(1700 + k * 80)), (s * (4.3 - k * .35), 4.2, Z(1800 + k * 62)), (s * (3.2 - k * .2), 4.4, Z(1850 + k * 60))]
-            tube(catmull(p, 10), [.34, .26, .17, .04], lit if k < 2 else wall, 14, bump=lambda t, a: 1 + .12 * math.sin(4 * a + t * 18))
+        for k, (y0, ex, ey, q) in enumerate(((1500, 3.7, 1905, .50), (1690, 2.2, 1985, .42))):
+            p = [(s * 6.9, 4.6, Z(y0)), (s * 6.0, 4.3, Z(y0 + (ey - y0) * .50)), (s * (ex + .9), 4.2, Z(y0 + (ey - y0) * .86)), (s * ex, 4.4, Z(ey))]
+            o = tube(catmull(p, 10), [q * 1.3, q, q * .6, .05], lit, 16, bump=lambda t, a: 1 + .12 * math.sin(4 * a + t * 9))
+            o.visible_shadow = False
     b.done()
     a = post.load(render('den'))
     a[..., 3] = 1
@@ -146,8 +149,10 @@ def den():
     lx_, ly_ = 650 + lx * 100, 1000 - lz * 100
     d = np.hypot((x - lx_) / 1.0, (y - ly_) / 1.15)
     warm = np.exp(-(d / 620) ** 1.6)
-    dim = .46 + .95 * warm + .16 * np.exp(-(((x - 650) / 520) ** 2 + ((y - 1720) / 220) ** 2))
-    tintc = hexc('#7f86a8') * (1 - warm[..., None]) + hexc('#ffe0b0') * warm[..., None]
+    dim = .62 + .82 * warm + .16 * np.exp(-(((x - 650) / 520) ** 2 + ((y - 1720) / 220) ** 2))
+    for px, pz, s_, _ in lights:  # things that glow are not in the dark
+        dim = np.maximum(dim, 1.15 * np.exp(-((np.hypot(x - 650 - px * 100, y - 1000 + pz * 100 - 20) / (s_ * 95 + 30)) ** 4)))
+    tintc = hexc('#8f8fa8') * (1 - warm[..., None]) + hexc('#ffe0b0') * warm[..., None]
     a[..., :3] = np.clip(a[..., :3] * dim[..., None] * (.35 + .72 * tintc), 0, 1)
     a = add_light(a, np.exp(-(d / 210) ** 2) * .42, '#ffb545')
     a = add_light(a, np.exp(-(d / 80) ** 2) * .50, '#ffe28a')
@@ -166,7 +171,7 @@ def den():
     v = ss(np.hypot((x - 650) / 760, (y - 900) / 1250), .62, 1.15)
     a[..., :3] *= (1 - v * .55)[..., None]
     a[..., 3] = 1
-    post.save_webp(a, os.path.join(OUT, 'den.webp'), 82, opaque=True, limit=690000)
+    post.save_webp(a, os.path.join(OUT, 'den.webp'), 92, opaque=True, limit=690000)
     return a
 
 

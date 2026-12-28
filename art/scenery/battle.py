@@ -103,10 +103,28 @@ def battle():
     x, y = grid(h, w)
     # sky behind
     g = np.ones((h, w, 4), np.float32)
-    g[..., :3] = grad(h, [(0, '#1c2f4a'), (260, '#4a628a'), (430, '#8a7f95'), (580, '#de9f85'), (740, '#ffc884'), (880, '#ffdf9e'), (1600, '#35605a')])
+    g[..., :3] = grad(h, [(0, '#1c2f4a'), (260, '#4a628a'), (430, '#8a7f95'), (580, '#cf8f86'), (740, '#eda673'), (880, '#f7c583'), (1600, '#35605a')])
     n = fbm(h, w, 150, 5, 5, aspect=2.8, periodic=False)
     g = over(tint(ss(n, .52, .66) * .45 * (1 - ss(y, 640, 820)), '#c98f94'), g)
-    g = add_light(g, np.exp(-(((x - 640) / 420) ** 2 + ((y - 760) / 260) ** 2)) * .6, '#fff0c0')
+    g = add_light(g, np.exp(-(((x - 640) / 420) ** 2 + ((y - 760) / 260) ** 2)) * .34, '#ffe2a0')
+    # two more rows of trunks lost in the haze
+    rr = np.random.default_rng(6)
+    for k, (tone, nn, am, wd) in enumerate((('#b98f86', 15, .55, 15), ('#7f8f8c', 9, .62, 24))):
+        m = np.zeros((h, w), np.float32)
+        for i in range(nn):
+            cx, q, sw = (i + rr.uniform(.1, .9)) * w / nn, wd * rr.uniform(.6, 1.4), rr.uniform(-40, 40)
+            dx = np.abs(x - cx - sw * (y - 880) / 700 - 9 * np.sin(y / rr.uniform(80, 150) + i))
+            qq = q * (1 + 1.4 * np.exp(np.clip((y - 880) / 70, -20, 0)))
+            m = np.maximum(m, 1 - ss(dx, qq - 1.5, qq + 1.5))
+            # a few boughs each
+            for f in (430, 540, 610):
+                by = f + rr.uniform(-50, 50)
+                sd = rr.choice((-1, 1))
+                u = (x - cx - sw * (by - 880) / 700) * sd
+                m = np.maximum(m, (1 - ss(np.abs(y - by + u * .55), q * .22, q * .22 + 2)) * (u > 0) * (u < q * 5))
+        c = fbm(h, w, 90, 40 + k, 4, aspect=1.6, periodic=False)
+        m = np.maximum(m, ss(c + (300 - y) / 420, .50, .54))
+        g = over(tint(m * am * (y < 890), tone), g)
     a = mottle(a, 890, 81, .12)
     a = over(a, g)
     a = post.strokes(a, ((34, 11), (17, 6), (9, 3.2)), seed=15, jitter=.028, opacity=.85, wrap=False, keep=np.maximum(.42, sharp_near(lights, 95, h, w)), angle=.05)
@@ -116,18 +134,19 @@ def battle():
     a = lighted(a, lights, 150, .38)
     # two shafts fall on the two spots
     for px in (351, 949):
-        for off, ww, am in ((-20, 95, .20), (55, 36, .16), (-95, 26, .13)):
+        for off, ww, am in ((0, 150, .20), (30, 70, .12), (-190, 40, .12)):
             c0 = px + off + (1000 - y) * -.42
             hw = ww * (.62 + .38 * y / 1000)
-            q = (1 - ss(np.abs(x - c0), hw * .72, hw)) * ss(y, 200, 460) * (1 - ss(y, 900, 1030))
+            q = (1 - ss(np.abs(x - c0), hw * .45, hw)) * ss(y, 120, 420) * (1 - ss(y, 850, 1040))
             a = add_light(a, q * am, '#ffe2a0')
     a = dots(a, 30, 5, '#ffe58a', 380, 1080, 2, 4)
     a = post.glow(a, .84, (10, 34), .20, wrap=False)
     # calm where the panels go
     q = 1 - ss(y, 150, 380)
+    a = a * (1 - .65 * q[..., None]) + blur(a, 9, False) * .65 * q[..., None]
     a[..., :3] = a[..., :3] * (1 - q[..., None] * .45) + hexc('#0f2326') * q[..., None] * .30
     a[..., 3] = 1
-    post.save_webp(a, os.path.join(OUT, 'battle.webp'), 82, opaque=True, limit=690000)
+    post.save_webp(a, os.path.join(OUT, 'battle.webp'), 92, opaque=True, limit=690000)
     return a
 
 

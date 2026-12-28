@@ -93,7 +93,7 @@ def sky():
         a[ys] = add_light(a[ys], m, '#fff3d0')
     a = post.glow(a, .86, (20, 60), .18)
     a[..., 3] = 1
-    post.save_webp(a, os.path.join(OUT, 'forest-sky.webp'), 82, opaque=True, limit=690000)
+    post.save_webp(a, os.path.join(OUT, 'forest-sky.webp'), 93, opaque=True, limit=690000)
     return a
 
 
