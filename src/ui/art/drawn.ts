@@ -1,31 +1,12 @@
-import { type SkCanvas, type SkImage } from '@shopify/react-native-skia';
-import { Rng } from '../../core/rng';
-import { bake, fill, glow, oval, shade, svg } from './bake';
+import type { SkImage } from '@shopify/react-native-skia';
+import { bake, fill, glow, svg } from './bake';
 
-/** Stand-in scenery and the small textures every scene shares. */
+/** Small textures every scene shares. */
 
 const once = (make: () => SkImage | null) => {
   let img: SkImage | null | undefined;
   return () => (img === undefined ? (img = make()) : img);
 };
-
-const tree = (c: SkCanvas, x: number, base: number, w: number, h: number, dark: string, light: string) => {
-  const p = shade(base - h, base, [light, dark]);
-  c.drawPath(svg(`M${x - w * 0.09} ${base} L${x - w * 0.05} ${base - h * 0.5} L${x + w * 0.05} ${base - h * 0.5} L${x + w * 0.09} ${base} Z`), fill(dark));
-  for (const [dx, dy, r] of [[-0.3, 0.52, 0.3], [0.3, 0.54, 0.3], [0, 0.42, 0.36], [-0.16, 0.7, 0.3], [0.18, 0.72, 0.29], [0, 0.86, 0.24]]) {
-    oval(c, x + dx * w, base - dy * h, r * w, r * w * 0.86, p);
-  }
-};
-
-export const drawnArena = (w: number, h: number): SkImage | null =>
-  bake(w, h, c => {
-    const rng = new Rng('arena');
-    c.drawPaint(shade(0, h, ['#143029', '#2f6a55', '#8fbf6c', '#d9e58c'], [0, 0.25, 0.48, 0.62]));
-    c.drawPaint(glow(w * 0.5, h * 0.36, h * 0.42, ['rgba(255,240,170,0.8)', 'rgba(255,240,170,0)']));
-    for (let x = -10; x < w; x += 46) tree(c, x + rng.int(16), h * 0.56, 92 + rng.int(40), 220 + rng.int(90), '#3c7a52', '#6fae68');
-    for (const x of [-10, w * 0.14, w * 0.9, w + 14]) tree(c, x, h * 0.62, 190, 470, '#173c2d', '#2f6a48');
-    c.drawPath(svg(`M0 ${h * 0.57} C${w * 0.3} ${h * 0.53} ${w * 0.7} ${h * 0.53} ${w} ${h * 0.57} V${h} H0 Z`), shade(h * 0.54, h, ['#a9d465', '#5d9a45', '#1f4a38'], [0, 0.35, 1]));
-  });
 
 /**
  * One row of 64 px cells, white where they take a tint:

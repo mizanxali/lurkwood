@@ -1,4 +1,4 @@
-import { Canvas, Fill, Group, Image, useClock, useImage } from '@shopify/react-native-skia';
+import { Canvas, Fill, Group, Image, rect, useClock, useImage } from '@shopify/react-native-skia';
 import React, { memo } from 'react';
 import { StyleSheet } from 'react-native';
 import { useDerivedValue, type SharedValue } from 'react-native-reanimated';
@@ -60,6 +60,26 @@ export const Scenery = memo(({ name, by, pan, w, h, from = 0 }: {
   );
 });
 
+/** The dark leaves in front. Each half keeps to its own edge of the screen and only sways. */
+const Frame = memo(({ pan, w, h }: { pan: SharedValue<number>; w: number; h: number }) => {
+  const image = useImage(scenes['forest-near'] ?? null);
+  const mid = ((WORLD - 1) * w) / 2;
+  const left = useDerivedValue(() => [{ translateX: Math.min(0, -8 - (pan.value - mid) * 0.05) }]);
+  const right = useDerivedValue(() => [{ translateX: Math.max(0, 8 - (pan.value - mid) * 0.05) }]);
+  if (!image) return null;
+  const tile = (h * image.width()) / image.height();
+  return (
+    <>
+      <Group transform={left} clip={rect(0, 0, tile / 2, h)}>
+        <Image image={image} x={0} y={0} width={tile} height={h} fit="fill" sampling={LINEAR} />
+      </Group>
+      <Group transform={right} clip={rect(w - tile / 2, 0, tile / 2, h)}>
+        <Image image={image} x={w - tile} y={0} width={tile} height={h} fit="fill" sampling={LINEAR} />
+      </Group>
+    </>
+  );
+});
+
 const hash = (id: string) => [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 7) / 100;
 
 /** The whole forest in one canvas. It only re-renders when somebody comes or goes. */
@@ -89,7 +109,7 @@ export const ForestCanvas = memo(({ groups, pan, w, h }: {
       {band('near')}
       <Fireflies clock={clock} w={w} h={h} />
       <Leaves clock={clock} w={w} h={h} />
-      <Scenery name="forest-near" by={1.3} pan={pan} w={w} h={h} />
+      <Frame pan={pan} w={w} h={h} />
     </Canvas>
   );
 });

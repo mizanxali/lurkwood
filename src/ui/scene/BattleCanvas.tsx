@@ -6,8 +6,8 @@ import { StyleSheet } from 'react-native';
 import { useAnimatedReaction, useDerivedValue, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import type { Creature } from '../../core/creature';
 import { RARITY_COLOR } from '../../core/species';
-import { BITS, drawnArena } from '../art/drawn';
-import { items } from '../art/manifest';
+import { BITS } from '../art/drawn';
+import { items, scenes } from '../art/manifest';
 import {
   ATTACK_FRAMES, ATTACK_FROM, ATTACK_MS, artKey, HURT_FROM, IDLE_FRAMES, IDLE_MS, useSheet,
 } from '../art/sheets';
@@ -18,8 +18,8 @@ import type { Rig } from './rig';
 export interface Spot { x: number; y: number; size: number }
 
 export const spotsOf = (w: number, h: number): { me: Spot; foe: Spot } => ({
-  me: { x: w * 0.265, y: h * 0.625, size: w * 0.6 },
-  foe: { x: w * 0.755, y: h * 0.595, size: w * 0.56 },
+  me: { x: w * 0.265, y: h * 0.64, size: w * 0.6 },
+  foe: { x: w * 0.755, y: h * 0.62, size: w * 0.56 },
 });
 
 /** One puff of bits. Its flight is worked out from its age, so nothing is stored per bit. */
@@ -227,7 +227,7 @@ export const BattleCanvas = memo(({ w, h, clock, me, foe, myRig, foeRig, shadowF
   white: SharedValue<number>;
 }) => {
   const spots = useMemo(() => spotsOf(w, h), [w, h]);
-  const back = useMemo(() => drawnArena(Math.round(w * 1.1), Math.round(h)), [w, h]);
+  const back = useImage(scenes.battle ?? null);
   const jolt = useDerivedValue(() => [
     { translateX: Math.sin(clock.value * 0.09) * shake.value }, { translateY: Math.cos(clock.value * 0.075) * shake.value * 0.7 },
   ]);
@@ -235,7 +235,8 @@ export const BattleCanvas = memo(({ w, h, clock, me, foe, myRig, foeRig, shadowF
     <Canvas style={StyleSheet.absoluteFill} opaque>
       <Fill color="#17342a" />
       <Group transform={jolt}>
-        <Image image={back} x={-w * 0.05} y={0} width={w * 1.1} height={h} fit="fill" />
+        {/* Squeezed a little sideways, so a tall phone still sees the trees that frame it. */}
+        <Image image={back} x={-w * 0.25} y={-h * 0.02} width={w * 1.5} height={h * 1.04} fit="fill" sampling={LINEAR} />
         <Leaves clock={clock} w={w} h={h * 0.6} n={6} />
         <Puppet key={`f-${foe.id}-${artKey(foe.species, foe.level)}`} c={foe} rig={foeRig} clock={clock} spot={spots.foe} flip shade={shadowFoe} />
         <Puppet key={`m-${me.id}-${artKey(me.species, me.level)}`} c={me} rig={myRig} clock={clock} spot={spots.me} flip={false} />

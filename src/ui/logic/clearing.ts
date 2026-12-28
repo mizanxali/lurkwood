@@ -21,9 +21,9 @@ export interface Band {
  * it move with it, or their feet would slide. Far ones stand behind its trees.
  */
 export const BANDS: Record<Range, Band> = {
-  near: { y: 0.795, size: 0.46, pan: 1, spots: [0.27, 0.77, 0.52] },
+  near: { y: 0.8, size: 0.45, pan: 1, spots: [0.27, 0.77, 0.52] },
   mid: { y: 0.675, size: 0.31, pan: 1, spots: [0.52, 0.12, 0.92, 0.3] },
-  far: { y: 0.592, size: 0.215, pan: 0.4, spots: [0.6, 0.24, 0.85, 0.42] },
+  far: { y: 0.555, size: 0.21, pan: 0.4, spots: [0.6, 0.24, 0.85, 0.42] },
 };
 
 /** The near band is this many screens wide. */
