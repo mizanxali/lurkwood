@@ -18,7 +18,7 @@ const One = memo(({ s, clock, bubble, mark }: {
   const sheet = useSheet(s.creature.species, s.creature.level, true);
   const wobble = useDerivedValue(() => {
     const t = clock.value / 1000 + mark;
-    return [{ translateX: s.x }, { translateY: s.y - s.size * 0.36 }, { scaleX: 1 + Math.sin(t * 1.7) * 0.025 }, { scaleY: 1 - Math.sin(t * 1.7) * 0.025 }];
+    return [{ translateX: s.x }, { translateY: s.y - s.size * 0.42 }, { scaleX: 1 + Math.sin(t * 1.7) * 0.025 }, { scaleY: 1 - Math.sin(t * 1.7) * 0.025 }];
   });
   const r = s.size * 0.52;
   return (

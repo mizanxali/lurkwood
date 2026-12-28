@@ -10,6 +10,12 @@ export const sprites: Record<string, number | undefined> = {
   'jackalope-1': require('../../../assets/sprites/jackalope-1.webp'),
   'jackalope-2': require('../../../assets/sprites/jackalope-2.webp'),
   'jackalope-3': require('../../../assets/sprites/jackalope-3.webp'),
+  'mole-1': require('../../../assets/sprites/mole-1.webp'),
+  'mole-2': require('../../../assets/sprites/mole-2.webp'),
+  'mole-3': require('../../../assets/sprites/mole-3.webp'),
+  'owl-1': require('../../../assets/sprites/owl-1.webp'),
+  'owl-2': require('../../../assets/sprites/owl-2.webp'),
+  'owl-3': require('../../../assets/sprites/owl-3.webp'),
 };
 
 export const smallSprites: Record<string, number | undefined> = {
@@ -22,6 +28,12 @@ export const smallSprites: Record<string, number | undefined> = {
   'jackalope-1': require('./small/jackalope-1.webp'),
   'jackalope-2': require('./small/jackalope-2.webp'),
   'jackalope-3': require('./small/jackalope-3.webp'),
+  'mole-1': require('./small/mole-1.webp'),
+  'mole-2': require('./small/mole-2.webp'),
+  'mole-3': require('./small/mole-3.webp'),
+  'owl-1': require('./small/owl-1.webp'),
+  'owl-2': require('./small/owl-2.webp'),
+  'owl-3': require('./small/owl-3.webp'),
 };
 
 export const portraits: Record<string, number | undefined> = {
@@ -34,6 +46,12 @@ export const portraits: Record<string, number | undefined> = {
   'jackalope-1': require('../../../assets/portraits/jackalope-1.webp'),
   'jackalope-2': require('../../../assets/portraits/jackalope-2.webp'),
   'jackalope-3': require('../../../assets/portraits/jackalope-3.webp'),
+  'mole-1': require('../../../assets/portraits/mole-1.webp'),
+  'mole-2': require('../../../assets/portraits/mole-2.webp'),
+  'mole-3': require('../../../assets/portraits/mole-3.webp'),
+  'owl-1': require('../../../assets/portraits/owl-1.webp'),
+  'owl-2': require('../../../assets/portraits/owl-2.webp'),
+  'owl-3': require('../../../assets/portraits/owl-3.webp'),
 };
 
 export const scenes: Record<string, number | undefined> = {

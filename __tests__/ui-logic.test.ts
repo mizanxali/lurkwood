@@ -1,6 +1,6 @@
 import type { Ending } from '../src/core/battle';
 import type { Creature } from '../src/core/creature';
-import { assign, layOut, noSpots, panTo } from '../src/ui/logic/clearing';
+import { assign, BANDS, layOut, lookTo, nearest, noSpots, panTo, WORLD } from '../src/ui/logic/clearing';
 import { verdictOf } from '../src/ui/logic/ending';
 import { storyOf } from '../src/ui/logic/story';
 import { newSave } from '../src/core/save';
@@ -44,6 +44,24 @@ test('timers read well', () => {
 });
 
 describe('the clearing', () => {
+  test('panning to anyone brings them on screen, and the sign knows the way', () => {
+    const [w, h] = [400, 870];
+    for (const range of ['near', 'mid', 'far'] as const) {
+      const t = ['a', 'b', 'c'].map(a => zed({ address: a, range, creatures: [wild(), wild(), wild()] }));
+      for (const g of layOut(t, assign(noSpots(), t), w, h)) {
+        const one = [{ x: g.x, pan: BANDS[range].pan }];
+        expect(lookTo(one, panTo(g, w), w)).toBe(0);
+        if (range !== 'far') continue;
+        const x = g.x - BANDS.far.pan * (WORLD - 1) * w;
+        expect(lookTo(one, (WORLD - 1) * w, w)).toBe(x < w * 0.06 ? -1 : 0);
+      }
+    }
+    expect(lookTo([{ x: 900, pan: 1 }], 0, w)).toBe(1);
+    expect(lookTo([{ x: 100, pan: 1 }], 600, w)).toBe(-1);
+    expect(lookTo([], 0, w)).toBe(0);
+    expect(nearest([])).toBeUndefined();
+  });
+
   const at = (address: string, range: NearbyTrainer['range']) => zed({ address, range, creatures: [wild({ id: address })] });
   test('nobody moves when somebody else comes or goes', () => {
     const a = assign(noSpots(), [at('a', 'near'), at('b', 'near')]);
