@@ -1,0 +1,7 @@
+<!-- A pair of eyes in the dark. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M1,12 C3,7 9,7 11,12 C9,17 3,17 1,12 Z M13,12 C15,7 21,7 23,12 C21,17 15,17 13,12 Z M6,9.5 a1.4,2.5 0 1,0 0.01,0 Z M18,9.5 a1.4,2.5 0 1,0 0.01,0 Z"
+        android:fillType="evenOdd" />
+</vector>

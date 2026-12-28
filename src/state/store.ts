@@ -97,6 +97,8 @@ export class GameStore implements MeshHandlers {
     private vault: Vault,
     private clock: () => number = Date.now,
     private rng: () => Rng = () => new Rng(freshSeed() + Date.now()),
+    /** Tells a player whose game is not on screen. */
+    private ring: (title: string, body: string) => void = () => {},
   ) {
     const soft = <A extends unknown[], R>(f: (...a: A) => R, fallback: R) => (...a: A): R => {
       try {
@@ -604,6 +606,7 @@ export class GameStore implements MeshHandlers {
       this.set({
         alert: { creature: reply.creature, thiefAlias: save.hosted!.thiefAlias, revenge: reply.revenge },
       });
+      this.ring(`${save.hosted!.thiefAlias} is after your ${nameOf(reply.creature)}!`, 'Open Lurkwood to fight back.');
     }
     return reply;
   }
@@ -621,6 +624,7 @@ export class GameStore implements MeshHandlers {
       await this.commit(noteDefence(s, end, this.clock()));
       this.endDefence(end, claim.log);
       this.toast(`${hosted.thiefAlias} left empty-handed!`, 'good');
+      this.ring(`${hosted.thiefAlias} left empty-handed`, 'Your Snatchling fought them off.');
       return { verdict };
     }
     const creature = creatureOf(s, hosted.creatureId);
@@ -634,6 +638,7 @@ export class GameStore implements MeshHandlers {
     this.endDefence(end, claim.log);
     this.give(from, after.outgoing[after.outgoing.length - 1].creature);
     this.toast(`${hosted.thiefAlias} made off with ${nameOf(creature)}!`, 'bad');
+    this.ring(`${hosted.thiefAlias} stole your ${nameOf(creature)}`, 'It is marked now. Go and get it back.');
     return { verdict };
   }
 
