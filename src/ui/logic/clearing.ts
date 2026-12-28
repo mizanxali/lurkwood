@@ -16,10 +16,14 @@ export interface Band {
   spots: number[];
 }
 
+/**
+ * The painted clearing has its ground lines at 0.675 and about 0.8. Both rows on
+ * it move with it, or their feet would slide. Far ones stand behind its trees.
+ */
 export const BANDS: Record<Range, Band> = {
-  near: { y: 0.77, size: 0.46, pan: 1, spots: [0.5, 0.17, 0.83] },
-  mid: { y: 0.655, size: 0.32, pan: 0.72, spots: [0.3, 0.74, 0.52, 0.1, 0.92] },
-  far: { y: 0.575, size: 0.215, pan: 0.5, spots: [0.62, 0.24, 0.42, 0.84, 0.08] },
+  near: { y: 0.795, size: 0.46, pan: 1, spots: [0.27, 0.77, 0.52] },
+  mid: { y: 0.675, size: 0.31, pan: 1, spots: [0.52, 0.12, 0.92, 0.3] },
+  far: { y: 0.592, size: 0.215, pan: 0.4, spots: [0.6, 0.24, 0.85, 0.42] },
 };
 
 /** The near band is this many screens wide. */

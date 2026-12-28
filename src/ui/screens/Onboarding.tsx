@@ -1,13 +1,12 @@
-import { Canvas, Image as Pic, useClock } from '@shopify/react-native-skia';
-import React, { useMemo, useState } from 'react';
+import { Canvas, Fill, useClock } from '@shopify/react-native-skia';
+import React, { useState } from 'react';
 import { Image, Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
-import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
+import Animated, { FadeInDown, FadeInUp, useDerivedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { elementOf } from '../../core/creature';
 import { STARTERS } from '../../core/save';
 import { SPECIES, type SpeciesId } from '../../core/species';
 import { useGame } from '../../state/context';
-import { drawnForest } from '../art/drawn';
 import { ui } from '../art/manifest';
 import { Portrait } from '../art/Art';
 import { ElementBadge } from '../kit/Bits';
@@ -15,6 +14,7 @@ import { Board } from '../kit/Board';
 import { Btn, Tap } from '../kit/Btn';
 import { Chunky, Txt } from '../kit/Txt';
 import { Fireflies, Leaves } from '../scene/Air';
+import { Scenery } from '../scene/ForestCanvas';
 import { StageSprite } from '../scene/Stage';
 import { C, ELEMENT, FONT } from '../theme';
 
@@ -102,10 +102,14 @@ export const Onboarding = () => {
 
 const Backdrop = React.memo(({ w, h }: { w: number; h: number }) => {
   const clock = useClock();
-  const layers = useMemo(() => ([0, 1, 2] as const).map(i => drawnForest(i, Math.round(w * 1.4), Math.round(h))), [w, h]);
+  // The forest drifts past on its own, slowly there and back.
+  const pan = useDerivedValue(() => w * 0.5 + Math.sin(clock.value / 9000) * w * 0.4);
   return (
     <Canvas style={StyleSheet.absoluteFill} opaque>
-      {layers.map((img, i) => <Pic key={i} image={img} x={-w * 0.2} y={0} width={w * 1.4} height={h} fit="fill" />)}
+      <Fill color="#17342a" />
+      <Scenery name="forest-sky" by={0.12} pan={pan} w={w} h={h} />
+      <Scenery name="forest-far" by={0.4} pan={pan} w={w} h={h} />
+      <Scenery name="forest-mid" by={1} pan={pan} w={w} h={h} />
       <Fireflies clock={clock} w={w} h={h} n={20} />
       <Leaves clock={clock} w={w} h={h} />
     </Canvas>

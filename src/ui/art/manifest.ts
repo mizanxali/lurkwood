@@ -2,6 +2,8 @@
 
 export const sprites: Record<string, number | undefined> = {
   'axolotl-1': require('../../../assets/sprites/axolotl-1.webp'),
+  'axolotl-2': require('../../../assets/sprites/axolotl-2.webp'),
+  'axolotl-3': require('../../../assets/sprites/axolotl-3.webp'),
   'fox-1': require('../../../assets/sprites/fox-1.webp'),
   'fox-2': require('../../../assets/sprites/fox-2.webp'),
   'fox-3': require('../../../assets/sprites/fox-3.webp'),
@@ -9,6 +11,8 @@ export const sprites: Record<string, number | undefined> = {
 
 export const smallSprites: Record<string, number | undefined> = {
   'axolotl-1': require('./small/axolotl-1.webp'),
+  'axolotl-2': require('./small/axolotl-2.webp'),
+  'axolotl-3': require('./small/axolotl-3.webp'),
   'fox-1': require('./small/fox-1.webp'),
   'fox-2': require('./small/fox-2.webp'),
   'fox-3': require('./small/fox-3.webp'),
@@ -16,12 +20,16 @@ export const smallSprites: Record<string, number | undefined> = {
 
 export const portraits: Record<string, number | undefined> = {
   'axolotl-1': require('../../../assets/portraits/axolotl-1.webp'),
+  'axolotl-2': require('../../../assets/portraits/axolotl-2.webp'),
+  'axolotl-3': require('../../../assets/portraits/axolotl-3.webp'),
   'fox-1': require('../../../assets/portraits/fox-1.webp'),
   'fox-2': require('../../../assets/portraits/fox-2.webp'),
   'fox-3': require('../../../assets/portraits/fox-3.webp'),
 };
 
 export const scenes: Record<string, number | undefined> = {
+  'battle': require('../../../assets/scenes/battle.webp'),
+  'den': require('../../../assets/scenes/den.webp'),
   'forest-far': require('../../../assets/scenes/forest-far.webp'),
   'forest-mid': require('../../../assets/scenes/forest-mid.webp'),
   'forest-near': require('../../../assets/scenes/forest-near.webp'),

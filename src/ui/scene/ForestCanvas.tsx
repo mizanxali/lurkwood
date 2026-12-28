@@ -1,10 +1,9 @@
-import { Canvas, Circle, Group, Image, RadialGradient, useClock, useImage, vec } from '@shopify/react-native-skia';
-import React, { memo, useMemo } from 'react';
+import { Canvas, Fill, Group, Image, useClock, useImage } from '@shopify/react-native-skia';
+import React, { memo } from 'react';
 import { StyleSheet } from 'react-native';
 import { useDerivedValue, type SharedValue } from 'react-native-reanimated';
 import { RARITY_COLOR } from '../../core/species';
-import { drawnForest } from '../art/drawn';
-import { items } from '../art/manifest';
+import { items, scenes } from '../art/manifest';
 import { useSheet } from '../art/sheets';
 import { BANDS, WORLD, type Group as Cluster, type Standing } from '../logic/clearing';
 import { Idler, LINEAR } from './Actor';
@@ -44,6 +43,23 @@ const Layer = ({ pan, by, children }: { pan: SharedValue<number>; by: number; ch
   return <Group transform={move}>{children}</Group>;
 };
 
+/** One painted layer, repeated sideways as often as the pan needs. It is as tall as the screen. */
+export const Scenery = memo(({ name, by, pan, w, h, from = 0 }: {
+  name: string; by: number; pan: SharedValue<number>; w: number; h: number; from?: number;
+}) => {
+  const image = useImage(scenes[name] ?? null);
+  if (!image) return null;
+  const tile = (h * image.width()) / image.height();
+  const n = Math.ceil((from + w + (WORLD - 1) * w * by) / tile);
+  return (
+    <Layer pan={pan} by={by}>
+      {Array.from({ length: n }, (_, i) => (
+        <Image key={i} image={image} x={i * tile - from} y={0} width={tile + 0.5} height={h} fit="fill" sampling={LINEAR} />
+      ))}
+    </Layer>
+  );
+});
+
 const hash = (id: string) => [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 7) / 100;
 
 /** The whole forest in one canvas. It only re-renders when somebody comes or goes. */
@@ -55,12 +71,6 @@ export const ForestCanvas = memo(({ groups, pan, w, h }: {
 }) => {
   const clock = useClock();
   const bubble = useImage(items.bubble ?? null);
-  const span = (by: number) => w + (WORLD - 1) * w * by;
-  const drawn = useMemo(() => ([0, 1, 2, 3] as const).map(i => {
-    const by = [0.18, 0.45, BANDS.mid.pan, 1.25][i];
-    const lw = w + (WORLD - 1) * w * by;
-    return { by, w: lw, h: i === 3 ? h * 0.2 : h, image: drawnForest(i, Math.round(lw), Math.round(i === 3 ? h * 0.2 : h)) };
-  }), [w, h]);
   const band = (range: Cluster['range']) => (
     <Layer pan={pan} by={BANDS[range].pan}>
       {groups.filter(g => g.range === range).flatMap(g => g.standing).map(s => (
@@ -68,27 +78,18 @@ export const ForestCanvas = memo(({ groups, pan, w, h }: {
       ))}
     </Layer>
   );
-  const back = (i: number) => (
-    <Layer pan={pan} by={drawn[i].by}>
-      <Image image={drawn[i].image} x={0} y={i === 3 ? h - drawn[i].h : 0} width={drawn[i].w} height={drawn[i].h} fit="fill" />
-    </Layer>
-  );
   return (
     <Canvas style={StyleSheet.absoluteFill} opaque>
-      {back(0)}
-      {back(1)}
-      {back(2)}
-      <Layer pan={pan} by={0.3}>
-        <Circle cx={span(0.3) * 0.55} cy={h * 0.3} r={h * 0.36}>
-          <RadialGradient c={vec(span(0.3) * 0.55, h * 0.3)} r={h * 0.36} colors={['rgba(255,240,170,0.35)', 'rgba(255,240,170,0)']} />
-        </Circle>
-      </Layer>
+      <Fill color="#17342a" />
+      <Scenery name="forest-sky" by={0.12} pan={pan} w={w} h={h} />
+      <Scenery name="forest-far" by={BANDS.far.pan} pan={pan} w={w} h={h} />
       {band('far')}
+      <Scenery name="forest-mid" by={BANDS.mid.pan} pan={pan} w={w} h={h} />
       {band('mid')}
       {band('near')}
       <Fireflies clock={clock} w={w} h={h} />
       <Leaves clock={clock} w={w} h={h} />
-      {back(3)}
+      <Scenery name="forest-near" by={1.3} pan={pan} w={w} h={h} />
     </Canvas>
   );
 });

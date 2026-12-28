@@ -1,6 +1,5 @@
 import { type SkCanvas, type SkImage } from '@shopify/react-native-skia';
 import { Rng } from '../../core/rng';
-import { C } from '../theme';
 import { bake, fill, glow, oval, shade, svg } from './bake';
 
 /** Stand-in scenery and the small textures every scene shares. */
@@ -18,38 +17,6 @@ const tree = (c: SkCanvas, x: number, base: number, w: number, h: number, dark: 
   }
 };
 
-/** 0 is the sky, 1 far trees, 2 the clearing, 3 the leaves in front. */
-export const drawnForest = (layer: 0 | 1 | 2 | 3, w: number, h: number): SkImage | null =>
-  bake(w, h, c => {
-    const rng = new Rng(`trees-${layer}`);
-    if (layer === 0) {
-      c.drawPaint(shade(0, h, ['#17342a', '#2c6350', '#7fb26a', '#c8dd7a'], [0, 0.3, 0.55, 0.75]));
-      c.drawPaint(glow(w * 0.55, h * 0.4, h * 0.5, ['rgba(255,236,160,0.75)', 'rgba(255,236,160,0)']));
-      for (let x = 0; x < w; x += 42) tree(c, x + rng.int(20), h * 0.6, 90 + rng.int(40), 200 + rng.int(120), '#4d8a5a', '#7db870');
-    } else if (layer === 1) {
-      for (let x = -20; x < w; x += 104) tree(c, x + rng.int(50), h * 0.63, 170 + rng.int(60), 350 + rng.int(130), '#1f4f3a', '#3f7a4a');
-      c.drawRect({ x: 0, y: h * 0.61, width: w, height: h }, shade(h * 0.61, h * 0.75, ['#4f8f4c', '#3f7a4a']));
-    } else if (layer === 2) {
-      c.drawPath(svg(`M0 ${h * 0.6} C${w * 0.25} ${h * 0.54} ${w * 0.7} ${h * 0.6} ${w} ${h * 0.56} V${h} H0 Z`), shade(h * 0.56, h, ['#9ccb5e', '#5d9a45', '#23513d'], [0, 0.45, 1]));
-      for (let i = 0; i < 90; i++) {
-        const y = h * 0.62 + rng.int(Math.floor(h * 0.34));
-        const x = rng.int(w);
-        c.drawPath(svg(`M${x} ${y} q2 -10 -3 -14 q8 5 6 14 q4 -8 9 -10 q-2 6 -5 10 Z`), fill('#2f6e3b', 0.5));
-      }
-    } else {
-      for (let x = -40; x < w + 60; x += 88) {
-        const y = h + 6 + rng.int(20);
-        for (const a of [-60, -30, 0, 30, 60]) {
-          c.save();
-          c.translate(x, y);
-          c.rotate(a, 0, 0);
-          c.drawPath(svg('M0 0 C-26 -50 -14 -100 0 -128 C14 -100 26 -50 0 0 Z'), shade(-128, 0, ['#2f6e3b', C.night]));
-          c.restore();
-        }
-      }
-    }
-  });
-
 export const drawnArena = (w: number, h: number): SkImage | null =>
   bake(w, h, c => {
     const rng = new Rng('arena');
@@ -59,11 +26,6 @@ export const drawnArena = (w: number, h: number): SkImage | null =>
     for (const x of [-10, w * 0.14, w * 0.9, w + 14]) tree(c, x, h * 0.62, 190, 470, '#173c2d', '#2f6a48');
     c.drawPath(svg(`M0 ${h * 0.57} C${w * 0.3} ${h * 0.53} ${w * 0.7} ${h * 0.53} ${w} ${h * 0.57} V${h} H0 Z`), shade(h * 0.54, h, ['#a9d465', '#5d9a45', '#1f4a38'], [0, 0.35, 1]));
   });
-
-/** A soft white blob. Tinted by the atlas that draws it. */
-export const dot = once(() => bake(64, 64, c => {
-  c.drawPaint(glow(32, 32, 32, ['rgba(255,255,255,1)', 'rgba(255,255,255,0.55)', 'rgba(255,255,255,0)']));
-}));
 
 /**
  * One row of 64 px cells, white where they take a tint:

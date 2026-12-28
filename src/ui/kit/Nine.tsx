@@ -1,4 +1,4 @@
-import React, { memo, useState } from 'react';
+import React, { memo, useLayoutEffect, useRef, useState, type ComponentRef } from 'react';
 import { Image, PixelRatio, StyleSheet, View } from 'react-native';
 import { ui } from '../art/manifest';
 import { C } from '../theme';
@@ -31,6 +31,15 @@ export type FrameName = keyof typeof FRAMES;
  */
 export const Nine = memo(({ name, scale = 1 / 3 }: { name: FrameName; scale?: number }) => {
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  const box = useRef<ComponentRef<typeof View>>(null);
+  const fit = (w: number, h: number) =>
+    setSize(old => (old && Math.abs(old.w - w) < 0.5 && Math.abs(old.h - h) < 0.5 ? old : { w, h }));
+  // Measured before the first paint, so a button never shows up without its wood.
+  useLayoutEffect(() => {
+    // The offset sizes leave out transforms: a board popping in is still small here.
+    const v = box.current;
+    if (!size && v?.offsetWidth) fit(v.offsetWidth, v.offsetHeight);
+  }, [size]);
   const { source, slice: s, bare } = FRAMES[name];
   const px = PixelRatio.roundToNearestPixel;
   let pieces = null;
@@ -61,10 +70,7 @@ export const Nine = memo(({ name, scale = 1 / 3 }: { name: FrameName; scale?: nu
     <View
       pointerEvents="none"
       style={[StyleSheet.absoluteFill, source === undefined && { backgroundColor: bare, borderRadius: 16 }]}
-      onLayout={e => {
-        const { width: w, height: h } = e.nativeEvent.layout;
-        setSize(old => (old && Math.abs(old.w - w) < 0.5 && Math.abs(old.h - h) < 0.5 ? old : { w, h }));
-      }}>
+      ref={box} onLayout={e => fit(e.nativeEvent.layout.width, e.nativeEvent.layout.height)}>
       {pieces}
     </View>
   );
