@@ -424,7 +424,7 @@ def _resample(pts, step):
     return np.array(out)
 
 
-def slab(pts, depth, mat, bevel=.06, y=0, name='slab', dome=0.0, res=34, reach=.22):
+def slab(pts, depth, mat, bevel=.06, y=0, name='slab', dome=0.0, res=34, reach=.22, holes=()):
     """Closed 2D outline in XZ, given thickness along Y and a rounded edge.
 
     dome > 0 pillows the front so that light rolls over it. The surface is a
@@ -434,11 +434,20 @@ def slab(pts, depth, mat, bevel=.06, y=0, name='slab', dome=0.0, res=34, reach=.
     from mathutils.geometry import delaunay_2d_cdt
     size = float(np.ptp(np.array(pts, float), axis=0).max())
     step = size / res
-    P = _resample(pts, step * .7)
-    x, z = P.T
-    if (x * np.roll(z, -1) - np.roll(x, -1) * z).sum() < 0:
-        P = P[::-1]
-    Q = np.roll(P, -1, 0)
+    loops = []
+    for k, lp in enumerate((pts, *holes)):
+        l = _resample(lp, step * .7)
+        x, z = l.T
+        if ((x * np.roll(z, -1) - np.roll(x, -1) * z).sum() < 0) != (k > 0):
+            l = l[::-1]
+        loops.append(l)
+    P = np.concatenate(loops)
+    Q = np.concatenate([np.roll(l, -1, 0) for l in loops])
+    prev = np.concatenate([np.roll(l, 1, 0) for l in loops])
+    links, at = [], 0
+    for l in loops:
+        links += [(at + i, at + (i + 1) % len(l)) for i in range(len(l))]
+        at += len(l)
     D = Q - P
     L = (D ** 2).sum(1) + 1e-12
 
@@ -451,7 +460,7 @@ def slab(pts, depth, mat, bevel=.06, y=0, name='slab', dome=0.0, res=34, reach=.
         c = (P[:, 1] > w[1]) != (Q[:, 1] > w[1])
         xs = P[:, 0] + (w[1] - P[:, 1]) / np.where(c, D[:, 1], 1) * D[:, 0]
         return (c & (w[0] < xs)).sum() % 2 == 1
-    T = Q - np.roll(P, 1, 0)
+    T = Q - prev
     T /= np.linalg.norm(T, axis=1, keepdims=True) + 1e-9
     nrm = np.stack([-T[:, 1], T[:, 0]], 1)
     pool, ds = [], []
@@ -475,8 +484,9 @@ def slab(pts, depth, mat, bevel=.06, y=0, name='slab', dome=0.0, res=34, reach=.
                     ds.append(e)
     n = len(P)
     co = [Vector(p) for p in P] + [Vector(p) for p in pool]
-    r = delaunay_2d_cdt(co, [], [list(range(n))], 1, 1e-6)
-    V, F, orig = r[0], r[2], r[3]
+    r = delaunay_2d_cdt(co, links, [], 0, 1e-6)
+    V, orig = r[0], r[3]
+    F = [f for f in r[2] if inside(np.mean([V[i] for i in f], axis=0))]
     dd = [0.0] * n + ds
     front, back, vs = [], [], []
     for i, v in enumerate(V):
@@ -615,3 +625,59 @@ def group(objs, loc=(0, 0, 0), rot=(0, 0, 0), scale=1):
 def strip(root):
     """Everything under a group."""
     return [o for o in root.children_recursive if o.type == 'MESH']
+
+
+def eyes(loc, size, col='#ffd36b', core='#fff6c8', edge='#ff9d1f', sly=.35, gap=.62, slit=True, back=None, mat_ink='#1a0f08'):
+    """A pair of glowing, slanted eyes looking out of the dark. Size is one eye's half width."""
+    x0, y0, z0 = loc
+    for s in (-1, 1):
+        up = .55
+        pts = [(-1, -.05), (-.55, -.62), (.15, -.72), (.80, -.35), (1.0, .28), (.55, .34 + sly * .55), (-.15, .22), (-.65, .10 - sly * .25)]
+        pts = [(s * x, z) for x, z in catmull(pts, 7, True)]
+        for k, (sc, c) in enumerate(((1.10, edge), (.94, col), (.62, core))):
+            q = [(x0 + s * size * (1 + gap * .5) + x * size * sc, z0 + (z + .1) * size * sc - .1 * size) for x, z in pts]
+            slab(q, .02, flat(c), .008, y=y0 - k * .04, res=22, name='eye')
+        if slit:
+            sl = [(.13 * math.sin(math.pi * t) ** .8 * d, -.62 + .92 * (t if d > 0 else 1 - t)) for d in (1, -1) for t in np.linspace(0, 1, 12)[:-1]]
+            slab([(x0 + s * size * (1 + gap * .5) - s * .02 * size + x * size, z0 + z * size) for x, z in sl], .02, flat(mat_ink), .005,
+                 y=y0 - .16, res=18, name='eye')
+        ball(size * .13, (x0 + s * size * (1 + gap * .5) - size * .30, y0 - .2, z0 + size * .02), (1, .3, 1), flat('#ffffff'), 10, name='eye')
+
+
+def glyph(ch, font, size=1, offset=0.0, res=8):
+    """Outline loops of one letter: (outer, [holes], advance)."""
+    c = bpy.data.curves.new('g', 'FONT')
+    c.body = ch
+    c.font = bpy.data.fonts.load(font, check_existing=True)
+    c.size = size
+    c.offset = offset
+    c.fill_mode = 'NONE'
+    c.resolution_u = res
+    o = bpy.data.objects.new('g', c)
+    bpy.context.scene.collection.objects.link(o)
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(o.evaluated_get(dg))
+    nxt = {}
+    for e in me.edges:
+        a, b = e.vertices
+        nxt.setdefault(a, []).append(b)
+        nxt.setdefault(b, []).append(a)
+    seen, loops = set(), []
+    for v in nxt:
+        if v in seen:
+            continue
+        lp, p, cur = [], None, v
+        while cur not in seen:
+            seen.add(cur)
+            lp.append(tuple(me.vertices[cur].co[:2]))
+            n = [q for q in nxt[cur] if q != p and q not in seen]
+            p = cur
+            if not n:
+                break
+            cur = n[0]
+        loops.append(lp)
+    bpy.data.objects.remove(o)
+    area = lambda l: abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(l, l[1:] + l[:1]))) / 2
+    loops.sort(key=area, reverse=True)
+    return loops[0], [l for l in loops[1:] if area(l) > 1e-3]
