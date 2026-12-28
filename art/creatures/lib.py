@@ -200,7 +200,7 @@ class Creature:
         self.states = lambda clip, i: default_states(clip, i)
         self.head = ((.3, 0, 1.2), .8)       # portrait centre and half size
         self.ppu = None
-        self.reach = 1.
+        self.nudge, self.lift = {}, {}
         self.shift = (0., 0.)
         self.occluders = Volume()
         for o in list(bpy.data.objects):
@@ -240,8 +240,8 @@ class Creature:
         T[:3, :3] = rot(0, 0, -self.turn)
         dx = pose.get('screen', (0, 0))
         if self.ppu:
-            T[0, 3] += dx[0] * self.reach / self.ppu
-            T[2, 3] += dx[1] / self.ppu
+            T[0, 3] += self.nudge.get((clip, i), 0) / self.ppu
+            T[2, 3] += (dx[1] + self.lift.get((clip, i), 0)) / self.ppu
         return T @ M
 
     # -- pieces
@@ -462,25 +462,26 @@ class Creature:
         self.apply('idle', 0)
         return self
 
-    def fit(self, edge=12):
-        """Shorten the lunge until every frame stays inside the sheet cell."""
+    def fit(self, edge=11):
+        """Hold every attack and hurt frame inside the sheet cell, lunging as far as there is room."""
         room = FRAME / 2 - edge
-        box = {}
+        got = []
         for clip, i in CLIPS:
-            self.reach = 0.
-            x0, x1, _, y1 = self.extent(clip, i)
-            box[clip, i] = [(x + self.shift[0]) * self.ppu for x in (x0, x1)] + [(y1 + self.shift[1]) * self.ppu]
-        self.reach = 1.
-        for (clip, i), (x0, x1, y1) in box.items():
-            dx = self.pose(clip, i, i / 8).get('screen', (0, 0))[0]
-            if dx > 0:
-                self.reach = min(self.reach, (room - x1) / dx)
-            elif dx < 0:
-                self.reach = min(self.reach, (room + x0) / -dx)
-            if x1 > room or x0 < -room or y1 > GROUND - edge:
+            self.nudge[clip, i] = 0.
+            self.lift[clip, i] = 0.
+            x0, x1, y0, y1 = self.extent(clip, i)
+            self.lift[clip, i] = max(0, -(y0 + self.shift[1]) * self.ppu)
+            x0, x1, y1 = [(x + self.shift[0]) * self.ppu for x in (x0, x1)] + [(y1 + self.shift[1]) * self.ppu]
+            want = self.pose(clip, i, i / 8).get('screen', (0, 0))[0]
+            lo, hi = -room - x0, room - x1
+            self.nudge[clip, i] = (lo + hi) / 2 if lo > hi else min(max(want, lo), hi)
+            if clip == 'idle':
+                self.nudge[clip, i] = 0.
+            else:
+                got.append(round(self.nudge[clip, i]))
+            if x1 - x0 > 2 * room or y1 > GROUND - edge or clip == 'idle' and (x0 < -room or x1 > room):
                 print(f'TOO BIG {clip} {i}: {x0:.0f} to {x1:.0f}, top {y1:.0f}')
-        self.reach = max(self.reach, 0)
-        print(f'reach {self.reach:.2f}')
+        print('lunge', got)
 
     def apply(self, clip, i):
         M = self.matrices(clip, i)
@@ -528,6 +529,34 @@ class Creature:
         for it in self.items:
             if 'line' in it.ob:
                 it.ob.modifiers['line'].thickness = it.ob['line'] * self.line / self.ppu
+
+
+def tongue(vol, at, way, length, r, bone, bend=(0, 0, 0), k=.1, col=None, both=False, n=4, fat=.35):
+    """A curved, pointed lick of fur or flame. It is widest `fat` of the way up."""
+    at, way, bend = vec(at), vec(way) / np.linalg.norm(way), vec(bend)
+    t = np.linspace(0, 1, n + 1)
+    P = [at + way * length * x + bend * length * x * x for x in t]
+    R = [r * (.75 + .25 * x / fat) if x < fat else r * (1 - ((x - fat) / (1 - fat)) ** 1.25) + .012 for x in t]
+    for a, b, ra, rb in zip(P[:-1], P[1:], R[:-1], R[1:]):
+        if abs(ra - rb) > .92 * np.linalg.norm(b - a):
+            rb = ra - np.sign(ra - rb) * .92 * np.linalg.norm(b - a)
+        vol.add(Limb(a, b, ra, max(rb, .012)), bone, k, col, both=both)
+        k = min(k, .06)
+    return P[-1]
+
+
+def along(V, pts):
+    """How far each point sits along a line, 0 to 1."""
+    pts = np.asarray(pts, float)
+    ln = np.r_[0, np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))]
+    best, out = np.full(len(V), 1e9), np.zeros(len(V))
+    for i, (a, b) in enumerate(zip(pts[:-1], pts[1:])):
+        ab = b - a
+        t = np.clip(((V - a) @ ab) / (ab @ ab), 0, 1)
+        d = np.linalg.norm(V - a - t[:, None] * ab, axis=1)
+        m = d < best
+        best[m], out[m] = d[m], (ln[i] + t[m] * (ln[i + 1] - ln[i])) / ln[-1]
+    return out
 
 
 def strokes(vol, lines, w=.018, both=False):
@@ -591,7 +620,8 @@ def default_states(clip, i):
 LUNGE = {
     'x': [-12, -24, 26, 78, 84, 50, 18, 3],
     'y': [0, 0, 16, 9, 0, 8, 3, 0],
-    'stretch': [.94, .88, 1.10, 1.10, .96, 1.0, 1.02, 1.0],
+    'stretch': [.98, .96, 1.08, 1.09, .97, 1.0, 1.01, 1.0],
+    'up': [.94, .86, .95, .93, 1.02, 1.0, .99, 1.0],
     'pitch': [-3, -8, -10, 6, 10, 3, 0, 0],
     'wind': [.6, 1, -.5, -1, -.9, -.4, -.1, 0],
 }

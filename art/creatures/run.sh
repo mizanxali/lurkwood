@@ -10,7 +10,7 @@ set -o pipefail
 mkdir -p "$raw"
 rm -f "$raw/$1-$2-"*.png
 "$blender" -b --factory-startup --python-exit-code 1 --python "$here/build.py" -- "$1" "$2" "$raw" "$mode" \
-  | grep -E '^(built|rendered|TOO BIG|reach)|Error|line [0-9]+' || true
+  | grep -E '^(built|rendered|TOO BIG|lunge)|Error|line [0-9]+' || true
 if [ "$mode" = all ]; then "$py" "$here/sheet.py" sheet "$raw" "$1" "$2"
   "$py" "$here/sheet.py" contact "$1" "$2" "$raw/../$1-$2-sheet.png"
 else "$py" "$here/sheet.py" look "$raw" "$1" "$2" "$raw/../$1-$2.png"
