@@ -182,7 +182,7 @@ describe('balance', () => {
 
   test.each([5, 12, 25])('no family dominates at level %i', level => {
     const w = winRates(level);
-    if (process.env.SHOW) console.log(level, w);
+    if ((globalThis as any).process.env.SHOW) console.log(level, w);
     for (const id of SPECIES_IDS) {
       expect(w[id]).toBeGreaterThan(33);
       expect(w[id]).toBeLessThan(67);
@@ -204,7 +204,7 @@ describe('balance', () => {
             }).s.round;
             n++;
           }
-      if (process.env.SHOW) console.log(level, rounds / n);
+      if ((globalThis as any).process.env.SHOW) console.log(level, rounds / n);
       expect(rounds / n).toBeGreaterThan(3);
       expect(rounds / n).toBeLessThan(9);
     }
