@@ -1,11 +1,10 @@
 import React, { useEffect, useReducer } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { instinct, legalActions } from '../core/battle';
 import { nameOf } from '../core/creature';
 import { SPECIES } from '../core/species';
 import { useGame } from '../state/context';
-import Provider from '../state/Provider';
 import { logLines, onLog } from './log';
 
 /** A plain control panel over the real store, to prove the mesh on phones. */
@@ -15,7 +14,7 @@ const B = ({ t, f }: { t: string; f: () => void }) => (
   </Pressable>
 );
 
-function Panel() {
+export function Panel() {
   const { view, actions } = useGame();
   const [, redraw] = useReducer(x => x + 1, 0);
   useEffect(() => onLog(redraw), []);
@@ -67,16 +66,6 @@ function Panel() {
         {logLines().slice(-40).reverse().map((l, i) => <Text key={i} style={st.l}>{l}</Text>)}
       </ScrollView>
     </SafeAreaView>
-  );
-}
-
-export default function Rig() {
-  return (
-    <SafeAreaProvider>
-      <Provider>
-        <Panel />
-      </Provider>
-    </SafeAreaProvider>
   );
 }
 
