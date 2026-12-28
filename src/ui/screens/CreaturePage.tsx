@@ -4,9 +4,9 @@ import {
   elementOf, formOf, nameOf, powerOf, skillsOf, statsOf, trainingCap, trainingCost, xpToNext, type Creature,
 } from '../../core/creature';
 import { RELICS } from '../../core/relics';
-import { creatureOf } from '../../core/save';
+import { creatureOf, isRestless } from '../../core/save';
 import { SPECIES, STAT_KEYS, STAT_NAMES, type StatKey } from '../../core/species';
-import { EVOLVE_AT, MAX_LEVEL, MAX_ROAMING, SHIELDLESS_HEAT, tuning } from '../../core/tuning';
+import { EVOLVE_AT, MAX_LEVEL, MAX_ROAMING, RESTLESS_BELOW, SHIELDLESS_HEAT, tuning } from '../../core/tuning';
 import { playSfx, playVoice } from '../../sound';
 import { useGame } from '../../state/context';
 import { Art } from '../art/Art';
@@ -40,6 +40,7 @@ export const CreaturePage = ({ id }: { id: string }) => {
   if (!c) return null;
 
   const roams = save.roaming.includes(id);
+  const restless = isRestless(c);
   const leads = save.roaming[0] === id;
   const bubble = (save.bubbles[id] ?? 0) - view.now;
   const form = formOf(c.level);
@@ -65,7 +66,7 @@ export const CreaturePage = ({ id }: { id: string }) => {
           <Txt size={17} center color={C.inkSoft}>{SPECIES[c.species].lore[form]}</Txt>
           <Gauge icon="star" label="XP" value={c.level >= MAX_LEVEL ? 1 : c.xp / xpToNext(c.level)} color={C.amber} light={C.glow}
             text={c.level >= MAX_LEVEL ? 'As big as it gets' : `${c.xp} / ${xpToNext(c.level)}`} />
-          <Gauge icon="heart" label="Loyalty" value={c.loyalty / 100} color="#d0402a" light="#ff9a7a" text={loyaltyWord(c.loyalty)} />
+          <Gauge icon="heart" label="Loyalty" value={c.loyalty / 100} color="#d0402a" light="#ff9a7a" text={`${loyaltyWord(c.loyalty)}, ${c.loyalty}`} />
           {nextForm && (
             <Txt kind="bold" size={15} center color={C.leaf}>{`Something is going to happen at level ${nextForm}`}</Txt>
           )}
@@ -74,7 +75,7 @@ export const CreaturePage = ({ id }: { id: string }) => {
         <Board inner={styles.actions}>
           <View style={styles.pair}>
             {roams ? (
-              <Btn label="Rest" icon="moon" hue="wood" disabled={save.roaming.length <= 1} onPress={() => actions.setRoaming(id, false)} style={styles.half} />
+              <Btn label="Rest" icon="moon" hue="wood" disabled={save.roaming.length <= 1 || restless} onPress={() => actions.setRoaming(id, false)} style={styles.half} />
             ) : (
               <Btn label="Roam" icon="paw" hue="green" disabled={save.roaming.length >= MAX_ROAMING} onPress={() => actions.setRoaming(id, true)} style={styles.half} />
             )}
@@ -91,7 +92,8 @@ export const CreaturePage = ({ id }: { id: string }) => {
             />
           )}
           <Txt size={15} center color={C.parchmentDark}>
-            {c.starter ? 'Your first. It would never leave you, so roam away.'
+            {restless && roams ? `Too restless for the den. It settles at ${RESTLESS_BELOW} loyalty, so keep it close until then.`
+              : c.starter ? 'Your first. It would never leave you, so roam away.'
               : !roams ? (save.roaming.length >= MAX_ROAMING ? 'Three are out already. Call one back first.' : 'Tucked up in the den. Nobody can touch it here.')
                 : save.heat >= SHIELDLESS_HEAT ? 'You are too wanted. Bubbles pop on sight.'
                   : bubble > 0 ? 'Nobody gets through that.' : 'Out roaming. Somebody might fancy it.'}
@@ -157,7 +159,7 @@ export const CreaturePage = ({ id }: { id: string }) => {
         {!c.starter && (
           <Btn label="Set it free" hue="red" disabled={roams} onPress={() => setAsk('release')} />
         )}
-        {!c.starter && roams && <Txt size={15} center color={C.parchmentDark}>Call it back to the den before you let it go.</Txt>}
+        {!c.starter && roams && <Txt size={15} center color={C.parchmentDark}>{restless ? 'It has to settle in before it can go free.' : 'Call it back to the den before you let it go.'}</Txt>}
       </Screen>
 
       {ask === 'release' && (

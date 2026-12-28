@@ -6,7 +6,7 @@ import { PermissionsAndroid, Platform } from 'react-native';
 import { log } from '../dev/log';
 import { ascii, fromBase64, toBase64 } from './bytes';
 import {
-  MeshDenied, NoAnswer, SERVICE, type Answer, type Caps, type Mesh, type MeshHandlers,
+  MeshDenied, NoAnswer, SERVICE, type Answer, type Mesh, type MeshHandlers, type Urgency,
 } from './mesh';
 
 const APP_LABEL = 'lurkwood';
@@ -42,9 +42,6 @@ export class SdkMesh implements Mesh {
   private services = new MeshServices();
   private waiting = new Map<string, (a: Answer) => void>();
   private key = '';
-  /** Peers with a live link. `hop_count` reads 0 across a relay too, so it cannot tell. */
-  private linked = new Set<string>();
-  private lookedAt = 0;
 
   async start(h: MeshHandlers): Promise<string> {
     const asked = await requestMeshPermissionsForConfig(config);
@@ -60,22 +57,13 @@ export class SdkMesh implements Mesh {
 
     on('neighbor_discovered', e => {
       log('neighbour', e.peer_id.slice(0, 12), e.transport, e.rssi ?? '');
-      this.linked.add(e.peer_id);
-      // This event can repeat several times a second.
-      if (Date.now() - this.lookedAt > 2000) this.look().catch(() => {});
+      h.linked(e.peer_id);
     });
     on('neighbor_lost', e => {
       log('neighbour lost', e.peer_id.slice(0, 12));
-      this.linked.delete(e.peer_id);
       h.lost(e.peer_id);
     });
     on('peer_rssi', e => h.signal(e.peer_id, e.rssi));
-    on('service_discovered', e => {
-      if (e.service_id === SERVICE) {
-        const far = this.linked.has(e.provider_peer_id) ? 0 : Math.max(1, e.hop_count);
-        h.seen(e.provider_peer_id, e.capabilities, far);
-      }
-    });
     on('service_request_received', e => {
       if (e.service_id !== SERVICE) return;
       log('asked', e.method, 'sealed', e.encrypted, 'by', e.sender.slice(0, 12));
@@ -99,7 +87,7 @@ export class SdkMesh implements Mesh {
     on('message_received', e => {
       const body = parse(e.content);
       if (!body || e.encrypted === false) return;
-      log('got', body.k, 'from', e.sender.slice(0, 12), `hops ${e.hop_count}`);
+      if (body.k !== 'here') log('got', body.k, 'from', e.sender.slice(0, 12), `hops ${e.hop_count}`);
       h.message(e.sender, body);
     });
     on('message_failed', e => log('send failed', e.reason));
@@ -110,6 +98,8 @@ export class SdkMesh implements Mesh {
     await p.start();
     const me = await p.localAddress();
     if (!me) throw new Error('no address');
+    // Only so that raid requests reach us: trainers find each other by `here`.
+    await this.services.registerService(SERVICE, '1');
     this.key = toBase64(await p.getIdentityPublicKey());
     log('on the mesh as', me);
     return me;
@@ -142,7 +132,6 @@ export class SdkMesh implements Mesh {
   async stop() {
     const p = this.protocol;
     this.protocol = null;
-    this.linked.clear();
     if (!p) return;
     await p.stop();
     await p.destroy();
@@ -151,19 +140,9 @@ export class SdkMesh implements Mesh {
   async wipe() {
     const p = this.protocol ?? new OfflineProtocol(config);
     this.protocol = null;
-    this.linked.clear();
     await p.stop().catch(() => {});
     await p.destroy().catch(() => {});
     await p.wipePersistedState(APP_LABEL, PROFILE);
-  }
-
-  async publish(caps: Caps) {
-    await this.services.registerService(SERVICE, '1', caps);
-  }
-
-  async look() {
-    this.lookedAt = Date.now();
-    await this.services.discoverServices(SERVICE);
   }
 
   async request(to: string, method: string, body: unknown, timeoutMs: number): Promise<Answer> {
@@ -180,14 +159,15 @@ export class SdkMesh implements Mesh {
     });
   }
 
-  async send(to: string, body: unknown, fleeting = false) {
+  async send(to: string, body: unknown, how: Urgency = 'stored') {
     const base = { recipient: to, content: JSON.stringify(body), priority: MessagePriority.High };
-    if (fleeting) {
+    if (how !== 'stored') {
       try {
         await this.live.sendMessage({ ...base, ephemeral: true });
         return;
-      } catch {
-        // No direct link right now: a stored message still gets there.
+      } catch (e) {
+        // No direct link, or no session yet.
+        if (how === 'now') throw e;
       }
     }
     await this.live.sendMessage(base);

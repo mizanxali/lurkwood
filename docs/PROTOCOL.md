@@ -3,10 +3,23 @@
 Everything goes through the Offline Protocol SDK: BLE only, one `appLabel`
 (`lurkwood`), addresses are `off1…`. All bodies are JSON.
 
-## Presence: service `lurkwood.v1`
+## Presence: direct messages, never stored
 
-Each phone registers the service and asks for others with `discoverServices`.
-The descriptor is signed but readable by anyone nearby. `capabilities`:
+Each phone sends `here` to every direct neighbour (`neighbor_discovered`) when
+the link comes up, within a second of a change, and every 10 s. It is
+`ephemeral`: sealed, sent once, never acknowledged or resent.
+
+```
+{ "k": "here", "c": caps, "o": [[address, caps, hops, age], ...] }
+```
+
+`c` is about the sender. `o` passes on up to six other trainers it hears from,
+with how many hops away from the sender they are and how many seconds ago they
+were heard. An entry past 3 hops or 35 s is dropped, so a trainer who left fades
+out. What `o` says is hearsay: anything that matters is asked of the trainer
+itself, end to end.
+
+`caps`:
 
 | Key | Value |
 |---|---|
@@ -20,11 +33,14 @@ The descriptor is signed but readable by anyone nearby. `capabilities`:
 `rarityIndex` counts from common = 0. Times are durations, never clock times,
 because two phones' clocks differ.
 
-`hop_count` can read 0 across a relay too, so "direct" means a live link
-(`neighbor_discovered`), never the count. A phone registers again whenever any of
-this changes.
+**Never find trainers with `discoverServices` on a timer.** A query is a stored,
+acknowledged message to every peer met in the last 30 minutes. Asked every 8 s
+with a few trainers gone, it filled a Bluetooth link for good, and a creature
+being handed over took 3 min 40 s to cross.
 
 ## Raids: service requests
+
+The service `lurkwood.v1` is registered only so that these arrive.
 
 Sent with `sendServiceRequest(host, 'lurkwood.v1', method, body)`. The host
 answers a refusal with status `error` and `{code, message}`, using the codes in

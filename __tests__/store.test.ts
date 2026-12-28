@@ -240,3 +240,37 @@ test('a duel ends when the other side goes silent', async () => {
   await run(15_000);
   expect(a.store.view.battle).toBeNull();
 });
+
+test('trainers out of reach are seen through the one between, and fade when they leave', async () => {
+  const air = new Air();
+  // Ash hears only Mid, Bea hears only Mid.
+  air.near = (x, y) => x === 'off1mid' || y === 'off1mid';
+  const all = [phone(air, A), phone(air, 'off1mid'), phone(air, B)];
+  for (const [i, p] of all.entries()) {
+    await p.store.load();
+    p.store.actions.begin(['Ash', 'Mid', 'Bea'][i], 'fox');
+    await run(10);
+  }
+  await run(15_000);
+  const [a, , b] = all;
+  const names = () => a.store.view.nearby.map(t => [t.alias, t.range]);
+  expect(names()).toEqual([['Mid', 'mid'], ['Bea', 'far']]);
+  b.store.stop();
+  air.phones.get('off1mid')!.handlers!.lost(B);
+  await run(80_000);
+  expect(names()).toEqual([['Mid', 'mid']]);
+});
+
+test('a creature is not confirmed while the disk refuses to store it', async () => {
+  const x = await caught(({ a }) => {
+    const write = a.vault.write.bind(a.vault);
+    a.vault.write = s => (JSON.parse(s).steals ? Promise.reject(new Error('disk full')) : write(s));
+  });
+  await run(60_000);
+  expect(JSON.parse(x.a.vault.data!).creatures.some((c: any) => c.id === x.id)).toBe(false);
+  expect(x.b.store.view.save!.outgoing).toHaveLength(1);
+  x.a.vault.write = MemoryVault.prototype.write.bind(x.a.vault);
+  await run(60_000);
+  settled(x, x.id);
+  expect(JSON.parse(x.a.vault.data!).creatures.some((c: any) => c.id === x.id)).toBe(true);
+});

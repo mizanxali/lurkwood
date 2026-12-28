@@ -317,7 +317,7 @@ const Ending = ({ battle, me, foe }: { battle: LiveBattle; me: Fighter; foe: Fig
           ? <Prize handOver={handOver} f={foe} />
           : <Face species={(battle.kind === 'raid' ? foe : me).c.species} level={(battle.kind === 'raid' ? foe : me).c.level} rarity={(battle.kind === 'raid' ? foe : me).c.rarity} size={92} dim={v.tone === 'bad'} />}
       </View>
-      <Txt size={18} center>{failed ?? (handOver === 'done' ? `${nameOf(foe.c)} is yours. It is still sulking.` : v.line)}</Txt>
+      <Txt size={18} center>{failed ?? (handOver === 'done' ? `${nameOf(foe.c)} is yours. It is sulking, and will not hide in the den until it likes you.` : v.line)}</Txt>
       {handOver === 'pending' && <Txt kind="bold" size={16} center color={C.leaf}>Tiptoeing home with it. Stay close!</Txt>}
       {spoils && (spoils.xp > 0 || spoils.berries > 0) && (
         <View style={styles.spoils}>

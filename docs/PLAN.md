@@ -34,9 +34,9 @@ Everything the victim's phone enforces holds against a modified thief app.
 
 ## How a steal works
 
-1. **Spot.** Each phone registers the service `lurkwood.v1`. Its descriptor
-   carries the trainer alias and the roaming creatures. It is readable by
-   anyone nearby, so it holds no real names.
+1. **Spot.** Each phone tells its neighbours, every few seconds, its trainer
+   alias and roaming creatures, and passes on what it hears from others. Any
+   player nearby can read it, so it holds no real names.
 2. **Open.** The thief asks to raid one creature. The victim's phone checks
    shields and cooldowns, then answers with the creature's full record and a
    random seed. Only over the encrypted session.

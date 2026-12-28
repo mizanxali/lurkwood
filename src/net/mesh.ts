@@ -7,14 +7,20 @@ export const SERVICE = 'lurkwood.v1';
 
 export type Caps = Record<string, string>;
 
+/**
+ * `stored`: kept and resent until it arrives. `soon`: once over a direct link,
+ * stored when there is none. `now`: once over a direct link, or it rejects.
+ */
+export type Urgency = 'stored' | 'soon' | 'now';
+
 export interface Answer {
   ok: boolean;
   body: unknown;
 }
 
 export interface MeshHandlers {
-  /** A trainer answered a look-round. `hops` 0 is a direct neighbour. */
-  seen(address: string, caps: Caps, hops: number): void;
+  /** A live link to this phone came up, or went. */
+  linked(address: string): void;
   lost(address: string): void;
   signal(address: string, dbm: number): void;
   request(from: string, method: string, body: unknown, sealed: boolean): Promise<Answer>;
@@ -27,11 +33,8 @@ export interface Mesh {
   stop(): Promise<void>;
   /** Forgets this phone's identity. */
   wipe(): Promise<void>;
-  publish(caps: Caps): Promise<void>;
-  look(): Promise<void>;
   request(to: string, method: string, body: unknown, timeoutMs: number): Promise<Answer>;
-  /** `fleeting` messages are worth nothing late and are not stored. */
-  send(to: string, body: unknown, fleeting?: boolean): Promise<void>;
+  send(to: string, body: unknown, how?: Urgency): Promise<void>;
   sign(text: string): Promise<{ key: string; sig: string }>;
   /** Did the owner of `address` sign this text with this key? */
   verify(address: string, text: string, key: string, sig: string): Promise<boolean>;

@@ -11,7 +11,6 @@ const HERE = import.meta.dirname;
 const PYTHON = join(HERE, '.venv/bin/python');
 const APP_LABEL = 'lurkwood';
 const LOCAL = '127.0.0.1';
-const LOOK_GAP = 2_000;
 const GREET_GAP = 60_000;
 
 const short = address => String(address).slice(0, 12);
@@ -63,12 +62,9 @@ export class LocalMesh {
     this.pending = new Map();
     this.waiting = new Map();
     this.nextId = 1;
-    this.caps = null;
     this.greeted = new Map();
     this.known = new Set();
     this.heard = new Set();
-    this.lastLook = 0;
-    this.lookLater = null;
     this.opening = null;
     this.stopping = false;
     /** Held by the lead: the port, and the others' lines to it. */
@@ -125,7 +121,8 @@ export class LocalMesh {
     this.key = await this.call('get_identity_public_key');
     if (!hello.local_address) throw new Error('the service has no address');
     log('on the mesh as', hello.local_address, this.lead ? (this.radio ? 'with the radio' : 'without a radio') : 'behind the lead trainer');
-    if (this.caps) await this.publish(this.caps);
+    // Only so that raid requests reach us: trainers find each other by `here`.
+    await this.call('services.register_service', { service_id: SERVICE, version: '1', capabilities: {} });
     return hello.local_address;
   }
 
@@ -215,7 +212,6 @@ export class LocalMesh {
       if (this.stopping) break;
       try {
         await this.open();
-        this.look().catch(() => {});
         break;
       } catch (e) {
         log('service', String(e));
@@ -230,6 +226,7 @@ export class LocalMesh {
     this.child = this.socket = this.rope = this.opening = null;
     for (const p of this.pending.values()) p.reject(new Error('the service stopped'));
     this.pending.clear();
+    for (const p of this.known) this.handlers?.lost(p);
     this.known.clear();
     socket?.close();
     rope?.destroy();
@@ -277,7 +274,7 @@ export class LocalMesh {
       case 'neighbor_discovered':
         if (!this.known.has(e.peer_id)) log('neighbour', short(e.peer_id), e.transport);
         this.known.add(e.peer_id);
-        this.look().catch(() => {});
+        h?.linked(e.peer_id);
         break;
       case 'neighbor_lost':
         log('neighbour lost', short(e.peer_id));
@@ -286,11 +283,6 @@ export class LocalMesh {
         break;
       case 'peer_rssi':
         h?.signal(e.peer_id, e.rssi);
-        break;
-      case 'service_discovered':
-        if (e.service_id !== SERVICE) break;
-        this.#greet(e.provider_peer_id);
-        h?.seen(e.provider_peer_id, e.capabilities, e.hop_count);
         break;
       case 'service_request_received':
         if (e.service_id === SERVICE) this.#asked(e);
@@ -310,7 +302,7 @@ export class LocalMesh {
         if (this.heard.size > 500) this.heard.delete(this.heard.values().next().value);
         const body = parse(e.content);
         if (!body || e.encrypted === false) break;
-        log('got', body.k, 'from', short(e.sender), `hops ${e.hop_count}`);
+        if (body.k !== 'here') log('got', body.k, 'from', short(e.sender), `hops ${e.hop_count}`);
         h?.message(e.sender, body);
         break;
       }
@@ -368,33 +360,12 @@ export class LocalMesh {
   async stop() {
     this.stopping = true;
     this.handlers = null;
-    clearTimeout(this.lookLater);
-    this.lookLater = null;
     await this.#down();
   }
 
   async wipe() {
     await this.stop();
     for (const f of ['key', 'mls', 'mesh']) rmSync(join(this.dir, f), { recursive: true, force: true });
-  }
-
-  async publish(caps) {
-    this.caps = caps;
-    await this.call('services.register_service', { service_id: SERVICE, version: '1', capabilities: caps });
-  }
-
-  async look() {
-    // Answers to a look can announce neighbours, which asks for another look.
-    const early = this.lastLook + LOOK_GAP - Date.now();
-    if (early > 0) {
-      this.lookLater ??= setTimeout(() => {
-        this.lookLater = null;
-        this.look().catch(() => {});
-      }, early);
-      return;
-    }
-    this.lastLook = Date.now();
-    await this.call('services.discover_services', { service_id: SERVICE });
   }
 
   async request(to, method, body, timeoutMs) {
@@ -415,10 +386,11 @@ export class LocalMesh {
     });
   }
 
-  async send(to, body, fleeting = false) {
+  async send(to, body, how = 'stored') {
     this.#mayDie(body.k);
-    // Without a direct link a fleeting message goes as a stored one.
-    if (fleeting && (await this.#send(to, body, true).catch(() => null))) return;
+    if (how === 'now') return void (await this.#send(to, body, true));
+    // Without a direct link one meant for `soon` goes as a stored one.
+    if (how === 'soon' && (await this.#send(to, body, true).catch(() => null))) return;
     await this.#send(to, body);
   }
 

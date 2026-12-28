@@ -18,6 +18,7 @@ import { RARITIES, SPECIES_IDS, type SpeciesId, type StatKey } from '../core/spe
 import { tuning } from '../core/tuning';
 import { log } from '../dev/log';
 import { MeshDenied, type Answer, type Caps, type Mesh, type MeshHandlers } from '../net/mesh';
+import { Presence } from '../net/presence';
 import type {
   GameActions, GameView, LiveBattle, MeshStatus, NearbyTrainer, Range, WildCreature,
 } from './types';
@@ -29,8 +30,9 @@ export interface Vault {
   clear(): Promise<void>;
 }
 
-const LOOK_EVERY = 8_000;
-const FORGET_AFTER = 45_000;
+const FORGET_AFTER = 35_000;
+/** How long a trainer whose link dropped may still turn up through others. */
+const LINGER = 14_000;
 /** A relayed answer over Bluetooth takes about 5 s at worst. */
 const ANSWER_WAIT = 7_000;
 const CLAIM_EVERY = 5_000;
@@ -80,9 +82,13 @@ export class GameStore implements MeshHandlers {
   private listeners = new Set<() => void>();
   private seenBy = new Map<string, Seen>();
   private timer: ReturnType<typeof setInterval> | null = null;
-  private lastLook = 0;
-  private published = '';
+  private presence: Presence;
   private sentAt = new Map<string, number>();
+  /**
+   * Creatures whose giving-up is on disk. The save in memory runs ahead of the
+   * disk, and one sent from memory alone would exist twice after a power cut.
+   */
+  private givenUp = new Set<string>();
   private writes: Promise<void> = Promise.resolve();
   private gate: Promise<unknown> = Promise.resolve();
   private toastId = 0;
@@ -104,6 +110,11 @@ export class GameStore implements MeshHandlers {
     /** Tells a player whose game is not on screen. */
     private ring: (title: string, body: string) => void = () => {},
   ) {
+    this.presence = new Presence(
+      (to, body) => this.mesh.send(to, body, 'now'),
+      (address, caps, hops) => this.seen(address, caps, hops),
+      () => this.clock(),
+    );
     const soft = <A extends unknown[], R>(f: (...a: A) => R, fallback: R) => (...a: A): R => {
       try {
         return f(...a);
@@ -206,6 +217,7 @@ export class GameStore implements MeshHandlers {
     if (raw) {
       save = JSON.parse(raw) as Save;
       save = tick({ ...save, robbed: save.robbed ?? {} }, this.clock());
+      save.outgoing.forEach(o => this.givenUp.add(o.creature.id));
     }
     this.set({ ready: true, save });
     this.timer = setInterval(() => this.pulse(), 1000);
@@ -237,9 +249,7 @@ export class GameStore implements MeshHandlers {
     }
     this.set({ mesh });
     if (mesh === 'on') {
-      this.published = '';
       this.publish();
-      this.look();
     }
   }
 
@@ -266,7 +276,7 @@ export class GameStore implements MeshHandlers {
     await this.vault.clear();
     this.seenBy.clear();
     this.sentAt.clear();
-    this.published = '';
+    this.presence.clear();
     this.live = false;
     this.defending = null;
     this.duel = null;
@@ -289,7 +299,7 @@ export class GameStore implements MeshHandlers {
       } else if (Object.keys(t.bubbles).length !== Object.keys(s.bubbles).length) this.commit(t);
     }
     if (this.view.alert && !this.view.save?.hosted) this.set({ alert: null });
-    if (this.view.mesh === 'on' && now - this.lastLook >= LOOK_EVERY) this.look();
+    if (this.view.mesh === 'on') this.presence.pulse();
     for (const [who, x] of this.seenBy) if (now - x.at > FORGET_AFTER) this.seenBy.delete(who);
     const b = this.view.battle;
     // Only when it is their turn to speak: a player may think as long as they like.
@@ -298,11 +308,6 @@ export class GameStore implements MeshHandlers {
       this.closeBattle();
     }
     this.set({ nearby: this.nearby(now) });
-  }
-
-  private look() {
-    this.lastLook = this.clock();
-    this.mesh.look().catch(e => log('look failed', String(e)));
   }
 
   // Presence -------------------------------------------------------------------
@@ -328,16 +333,14 @@ export class GameStore implements MeshHandlers {
     if (!s || this.view.mesh !== 'on') return;
     const caps = this.caps(s, this.clock());
     // The shield counts down every second; only its start and end matter.
-    const mark = JSON.stringify({ ...caps, m: caps.m !== '0' });
-    if (mark === this.published) return;
-    this.published = mark;
-    this.mesh.publish(caps).catch(e => {
-      this.published = '';
-      log('publish failed', String(e));
-    });
+    this.presence.tell(caps, JSON.stringify({ ...caps, m: caps.m !== '0' }));
   }
 
-  seen(address: string, caps: Caps, hops: number) {
+  linked(address: string) {
+    this.presence.linked(address);
+  }
+
+  private seen(address: string, caps: Caps, hops: number) {
     const s = this.view.save;
     if (!s || address === s.me) return;
     const now = this.clock();
@@ -370,9 +373,10 @@ export class GameStore implements MeshHandlers {
   }
 
   lost(address: string) {
+    this.presence.lost(address);
     const x = this.seenBy.get(address);
     // It may still be reachable through someone else; let the next look decide.
-    if (x) this.seenBy.set(address, { ...x, dbm: null, at: Math.min(x.at, this.clock() - FORGET_AFTER + 2 * LOOK_EVERY) });
+    if (x) this.seenBy.set(address, { ...x, dbm: null, at: Math.min(x.at, this.clock() - FORGET_AFTER + LINGER) });
   }
 
   signal(address: string, dbm: number) {
@@ -513,7 +517,7 @@ export class GameStore implements MeshHandlers {
   }
 
   private tellRounds(host: string, h: Hunt) {
-    this.mesh.send(host, { k: 'turn', raid: h.raidId, log: h.log }, true).catch(e => log('turn', String(e)));
+    this.mesh.send(host, { k: 'turn', raid: h.raidId, log: h.log }, 'soon').catch(e => log('turn', String(e)));
   }
 
   /** Tells the owner's phone how it went. For a catch, keeps on until it lands. */
@@ -628,7 +632,7 @@ export class GameStore implements MeshHandlers {
   private async onClaim(from: string, claim: ClaimRequest): Promise<{ verdict: string }> {
     const sent = this.view.save!.outgoing.find(o => o.raidId === claim?.raidId && o.to === from);
     if (sent) {
-      this.give(from, sent.creature);
+      this.resend(from);
       return { verdict: 'handed-over' };
     }
     const s = this.fresh();
@@ -648,6 +652,7 @@ export class GameStore implements MeshHandlers {
     const after = handOver({ ...this.fresh(), hosted }, link, this.clock());
     // On disk before a byte is sent: from here on the creature is not ours.
     await this.commit(after);
+    this.givenUp.add(creature.id);
     log('handed over', creature.id);
     this.endDefence(end, claim.log);
     this.give(from, after.outgoing[after.outgoing.length - 1].creature);
@@ -667,6 +672,7 @@ export class GameStore implements MeshHandlers {
   /** Meeting someone we still owe a creature. */
   private resend(address: string) {
     for (const o of this.view.save?.outgoing ?? []) {
+      if (!this.givenUp.has(o.creature.id)) continue;
       if (o.to === address && this.clock() - (this.sentAt.get(o.creature.id) ?? 0) > RESEND_AFTER) {
         this.give(address, o.creature);
       }
@@ -679,14 +685,14 @@ export class GameStore implements MeshHandlers {
     if (!h || !d || this.view.battle) return this.set({ alert: null });
     this.showBattle('defence', replay(h.setup, d.log), 1, h.thiefAlias);
     this.patchBattle({ waiting: true });
-    this.mesh.send(h.thief, { k: 'live', raid: h.raidId }, true).catch(e => log('live', String(e)));
+    this.mesh.send(h.thief, { k: 'live', raid: h.raidId }, 'soon').catch(e => log('live', String(e)));
   }
 
   private async actDefence(b: LiveBattle, a: Action) {
     const d = this.defending;
     if (!d) return;
     this.patchBattle({ waiting: true });
-    await this.mesh.send(d.thief, { k: 'move', raid: d.raidId, n: b.state.round + 1, a }, true);
+    await this.mesh.send(d.thief, { k: 'move', raid: d.raidId, n: b.state.round + 1, a }, 'soon');
   }
 
   private onTurn(from: string, m: any) {
@@ -728,12 +734,16 @@ export class GameStore implements MeshHandlers {
   message(from: string, m: any) {
     if (!this.view.save || !m || typeof m !== 'object') return;
     switch (m.k) {
+      case 'here':
+        this.presence.hear(from, this.view.save.me, m);
+        break;
       case 'give':
         this.locked(() => this.onGive(from, m.c)).catch(e => log('give', String(e)));
         break;
       case 'got':
         this.locked(async () => {
           await this.commit(confirmDelivered(this.fresh(), String(m.id), from));
+          this.givenUp.delete(String(m.id));
           log('confirmed', m.id);
         }).catch(e => log('got', String(e)));
         break;
@@ -776,6 +786,9 @@ export class GameStore implements MeshHandlers {
       const b = this.view.battle;
       if (b?.kind === 'raid' && b.state.teams[1][0].c.id === c.id) this.patchBattle({ handOver: 'done' });
       else this.toast(`${nameOf(c)} is yours now`, 'good');
+    } else {
+      // Ours in memory, but the write may have failed. `got` makes them forget it.
+      await this.commit(this.fresh());
     }
     await this.mesh.send(from, { k: 'got', id: c.id, n: link.n });
   }
