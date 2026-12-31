@@ -4,7 +4,7 @@ import {
 } from './creature';
 import { RELIC_IDS } from './relics';
 import { Rng } from './rng';
-import type { SpeciesId, StatKey } from './species';
+import type { Rarity, SpeciesId, StatKey } from './species';
 import {
   denCapacity, MAX_ROAMING, RESTLESS_BELOW, SHIELDLESS_HEAT, tuning, WANTED_HEAT,
 } from './tuning';
@@ -109,6 +109,8 @@ export interface Save {
   roamAt: number;
   steals: number;
   defends: number;
+  /** Best rarity ever held of each form, see `collection.ts`. Saves from before it have none. */
+  found?: Record<string, Rarity>;
 }
 
 export class GameError extends Error {

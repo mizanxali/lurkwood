@@ -2,6 +2,7 @@ import {
   instinct, isLegal, playRound, startBattle, replay,
   type Action, type BattleSetup, type BattleState, type LoggedRound,
 } from '../core/battle';
+import { remember } from '../core/collection';
 import { makeCreature, nameOf, type Creature } from '../core/creature';
 import {
   acceptCreature, beginHunt, collectSpoils, confirmDelivered, draftLink, dropHunt, finishSpar,
@@ -197,7 +198,8 @@ export class GameStore implements MeshHandlers {
   }
 
   /** Shows the new save at once; the promise resolves when it is on disk. */
-  private commit(save: Save): Promise<void> {
+  private commit(next: Save): Promise<void> {
+    const save = remember(next);
     this.set({ save });
     const bytes = JSON.stringify(save);
     const done = this.writes.then(() => this.vault.write(bytes));
@@ -221,7 +223,7 @@ export class GameStore implements MeshHandlers {
     let save: Save | null = null;
     if (raw) {
       save = JSON.parse(raw) as Save;
-      save = tick({ ...save, robbed: save.robbed ?? {} }, this.clock());
+      save = remember(tick({ ...save, robbed: save.robbed ?? {} }, this.clock()));
       save.outgoing.forEach(o => this.givenUp.add(o.creature.id));
     }
     this.set({ ready: true, save });

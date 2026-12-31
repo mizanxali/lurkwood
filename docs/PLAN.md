@@ -6,6 +6,12 @@ follow people around. You see the ones roaming near you, and you steal them.
 No server. Phones talk to each other over Bluetooth with the Offline Protocol
 SDK. The first version is a demo for a few phones, with timers in minutes.
 
+## The point
+
+Build the best den: collect all six kinds in all three forms, hunt the rarest,
+raise them, and keep them. The journal remembers every form you ever had, so a
+theft costs you the creature but not the progress.
+
 ## Core loop
 
 1. **Spot.** The forest shows the Snatchlings roaming around nearby players.

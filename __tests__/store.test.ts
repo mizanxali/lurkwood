@@ -1,4 +1,5 @@
 import { instinct, legalActions, type Action } from '../src/core/battle';
+import { formId } from '../src/core/collection';
 import { Rng } from '../src/core/rng';
 import { GameStore } from '../src/state/store';
 import { Air, FakeMesh, MemoryVault } from './support/fakeAir';
@@ -84,6 +85,26 @@ test('a raid moves the creature across', async () => {
   settled(x, x.id);
   expect(x.a.store.view.battle!.handOver).toBe('done');
   expect(x.b.store.view.save!.grudges[0].thiefAlias).toBe('Ash');
+});
+
+test('the thief gains the form for good, and the owner keeps the memory of it', async () => {
+  const { a, b, id } = await caught();
+  await run(8000);
+  expect([holds(a, id), holds(b, id)]).toEqual([true, false]);
+  const c = a.store.view.save!.creatures.find(x => x.id === id)!;
+  for (const p of [a, b]) expect(p.store.view.save!.found).toHaveProperty(formId(c.species, c.level));
+  expect(JSON.parse((await b.vault.read())!).found).toEqual(b.store.view.save!.found);
+});
+
+test('a save from before the collection counts what is in its den', async () => {
+  const { a } = await pair();
+  await a.store.stop();
+  const { found, ...old } = JSON.parse((await a.vault.read())!);
+  await a.vault.write(JSON.stringify(old));
+  const again = phone(new Air(), A, a.vault);
+  await again.store.load();
+  expect(again.store.view.save!.found).toEqual(found);
+  expect(Object.keys(found).length).toBeGreaterThan(1);
 });
 
 test('every single packet of the hand-over may be lost once', async () => {

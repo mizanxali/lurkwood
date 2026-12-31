@@ -2,6 +2,7 @@ import {
   activeOf, catchChance, instinct, isLegal, legalActions, playRound, startBattle,
   type Action, type BattleState,
 } from '../../core/battle';
+import { remember } from '../../core/collection';
 import { makeCreature, nameOf, type Creature, type Link } from '../../core/creature';
 import {
   acceptCreature, beginHunt, collectSpoils, draftLink, dropHunt, finishSpar, handOver, huntState,
@@ -209,7 +210,7 @@ export class FakeGame {
   }
 
   private keep(save: Save) {
-    this.set({ save });
+    this.set({ save: remember(save) });
   }
 
   private fresh(): Save {

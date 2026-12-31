@@ -1,4 +1,5 @@
 import { matchup } from '../../core/elements';
+import { SPECIES_IDS } from '../../core/species';
 import { MAX_ROAMING, SHIELDLESS_HEAT, tuning, WANTED_HEAT } from '../../core/tuning';
 
 /** The words of the "how to play" cards. Numbers come from the rules themselves. */
@@ -62,7 +63,7 @@ export const cards = (first: string): Card[] => [
   },
   {
     id: 'start', title: 'Off you go',
-    lines: [],
+    lines: [`Fill your den. ${SPECIES_IDS.length} kinds, 3 forms each: your journal keeps count.`],
     steps: [
       { icon: 'spar', text: `Spar with a shadow, so ${first} gets stronger.` },
       { icon: 'egg', text: `Look in your den: an egg hatches in ${span(tuning.hatchMs)}. Everyone new you meet leaves another.` },

@@ -60,7 +60,7 @@ export const Onboarding = () => {
           {step === 'name' ? (
             <Animated.View key="name" entering={FadeInUp.delay(200).springify().damping(15)} style={styles.card}>
               <Board look="parchment" inner={styles.pad}>
-                <Txt size={18} center>There is a second forest on top of this one. Its creatures follow people around, and they are terribly easy to steal.</Txt>
+                <Txt size={18} center>There is a second forest on top of this one. Its creatures follow people around, and they are terribly easy to steal. Take the best, raise them, and build the finest den out there.</Txt>
                 <Txt kind="display" size={20} center>What do they call you?</Txt>
                 <TextInput
                   value={name} onChangeText={t => setName(t.replace(/\s+/g, ' ').slice(0, 16))} maxLength={16}

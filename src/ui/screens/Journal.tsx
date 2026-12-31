@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { isWanted, trainerLevel, type JournalKind, type Save } from '../../core/save';
 import { denCapacity } from '../../core/tuning';
 import { useGame } from '../../state/context';
@@ -7,6 +7,7 @@ import { Art } from '../art/Art';
 import { Bar } from '../kit/Bar';
 import { Board } from '../kit/Board';
 import { Btn } from '../kit/Btn';
+import { Collection } from '../kit/Collection';
 import { Screen } from '../kit/Screen';
 import { Popup } from '../kit/Sheet';
 import { Chunky, Txt } from '../kit/Txt';
@@ -36,6 +37,7 @@ export const Journal = () => {
   const { view, actions } = useGame();
   const [sure, setSure] = useState(false);
   const muted = useMuted();
+  const { width } = useWindowDimensions();
   const save = view.save!;
   const level = trainerLevel(save);
   const xp = levelPart(save);
@@ -60,6 +62,9 @@ export const Journal = () => {
             <Count icon="heat" n={save.heat} label={isWanted(save.heat) ? 'wanted!' : 'heat'} />
           </View>
         </Board>
+
+        {/* The page keeps 14 a side, the board another 14 and its edge. */}
+        <Collection found={save.found} width={width - 28 - 28 - 6} />
 
         {save.grudges.length > 0 && (
           <Board look="parchment" inner={styles.pad}>
